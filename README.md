@@ -1,62 +1,55 @@
 # Job application pipeline
 
-A job application assistant for Claude Code. It finds roles, scores how well you fit, drafts answers in your own voice from your past applications, has an independent panel review them, and fills the form in Chrome. It never submits without your explicit yes.
+A job application assistant that runs inside Claude Code. Give it a job link and it reads the ad, scores your fit, drafts answers in your own voice, has a reviewer check them and fills the form in Chrome. It never presses Submit until you say yes. Rules are in `CLAUDE.md`; each command's details are in `.claude/skills/<command>/SKILL.md`.
 
-**New here? Start with [USER_GUIDE.md](USER_GUIDE.md):** setup, making it yours, and what each command does. On a Mac, set up with [USER_GUIDE_MAC.md](USER_GUIDE_MAC.md) first.
-
-> **Keep your copy private.** Once you fill it in, it holds your CV, contact details, diversity answers and every application you write.
-
-## How it fits together
-
+## Commands
 ```
- /find [track]      job-seeker (job boards + company watchlist in config/criteria.md) ──► applications/tracker.md
- /evaluate <link>   evaluator: fit score /100 + one-line reason ──► jobs/<id>/fit.md
- /draft <link>      ad + fit ► CV pick + swap ► form-reader (Haiku) ► answer-optimiser ► review panel
-                    review panel = ATS · hiring manager · technical interviewer (independent) ► chair:
-                    submit / revise / skip + the 3 smallest edits (one revision round)
- /apply <link>      /draft (or picks up the saved draft) ► your edits ► fill form in Chrome ► stops before
-                    Submit ► "Submit <Company> now? (yes/no)" ► your yes ► tracker, applied.xlsx, answer bank
- /apply-lite <link> one-line fit, reuses tagged answer-bank answers, quick checklist, same fill/submit steps
- /outcome <co> [reason]  records a rejection + reason ► tracker, log.md, applied.xlsx (blank: finds them in Gmail)
- /outreach <co>          finds 2-3 people (LinkedIn read-only, company site) + drafts messages you send ► contacts.md
- /evaluate          (blank) search-wide report + status
+ /run                orchestrator: drafts and fills with background agents, queues everything that needs you
+                     in inbox/waiting-on-user.md (reply by number), carries on with jobs that don't
+ /run prep           next 4 queue jobs, drafts only        /run lite <links>   quick, answer-bank answers
+ /run unblock        clears the inbox one item at a time   night               bedtime run (run/night.md)
+ /find [category]    job-seeker ──► applications/tracker.md
+ /evaluate <link>    fit score /100 ──► jobs/<id>/fit.md   (blank: search-wide report)
+ /draft <link>       ad + fit ► CV pick ► form-reader ► answer-optimiser ► chair review (full panel: shortlisted A-band)
+ /apply <link>       picks up the draft ► your edits ► fills the form ► stops before Submit ► "Submit <Company> now?"
+ /interview <co>     interview prep ──► jobs/<id>/prep.md (add `practice` for a mock interview)
+ /outcome [co]       records a rejection (blank: finds them in Gmail)
+ /outreach <co>      finds 2–3 people and drafts messages you send ──► contacts.md
+ /upgrade            works through inbox/upgrade-inbox.md (one run a week, at most 2 adoptions)
 ```
+Everything is saved in files, so you can stop after any step and pick up later.
 
-The evaluator never writes answers, only judges them. Agents hand work over through files, so you can stop at any point and pick up later.
+**Submitting:** only an explicit yes to "Submit <Company> — <Role> now?" submits. A hook (`.claude/hooks/submit-guard.next.js`, needs Node) blocks submit-like clicks until then; test it with `node .claude/hooks/test/submit-guard.next.test.js`.
 
-**Submitting:** Claude fills the form, stops on the final page and asks "Submit <Company> — <Role> now? (yes / no)". Only an explicit yes to that question submits; anything else leaves it unsubmitted. (`.claude/hooks/submit-guard.js` is an older hook that blocked submit clicks unless you typed `submit`. It's kept but not connected; to use it, add it back to the `UserPromptSubmit` and `PreToolUse` hooks in `.claude/settings.json`.)
+## Setup (once)
+1. Install Claude Code (https://code.claude.com/docs/en/setup), Git (Git Bash on Windows), Node.js and Python (`pip install -r requirements.txt`). Run `claude`, then `/login` with your Claude account (not an API key, or the browser tools won't work).
+2. Clone your **private** copy; on two computers, clone on both. Sessions pull at start and push at the end.
+3. Fill every `TODO` in `CLAUDE.md`, `config/` and `answer-bank/facts.md` (ask Claude to interview you). CVs go in `cv/` as PDF plus `.md`.
+4. Install the **Claude in Chrome** extension, start `claude --chrome` when a form must be read or filled, check `/chrome` says Enabled, and sign in to job sites yourself.
+5. Check: `/agents` lists job-seeker, form-reader, form-filler, answer-optimiser, evaluator, outreach; `/evaluate` with nothing after it reads the tracker.
 
-## Connect Chrome
-1. Start Claude Code with Chrome: `claude --chrome`
-2. Run `/chrome` and check it says Status: Enabled, Extension: Installed. (You can pick "Enabled by default" there, but it loads browser tools into every session and uses more of your allowance, so `--chrome` per session is better.)
-3. In Chrome, sign in to job sites yourself. Claude uses your existing sign-ins and will stop and hand back to you on any login page or CAPTCHA.
-4. When Claude asks to act on a site, you can allow that site for the session. Only allow job sites and ATS portals.
+## Day to day
+- **The inbox** `inbox/waiting-on-user.md` holds everything waiting on you, tagged `[phone]` (answer in a line) or `[parsec]` (needs the screen: login, CAPTCHA, checking a form). Reply `3: yes, 5: use the second example`. A blocked page's URL is stored there; `/run unblock` reopens each one.
+- **Away from the PC:** Remote Control sessions push "Jobs: …" notifications; reply from the phone app.
+- **Night:** at about 22:00 type "night". It writes `inbox/lock.md` (the night flag the guard reads), works `NIGHT.md` or the queue, decides provisional calls and leaves `inbox/digest-<date>.md` for the morning.
+- **Queue:** `applications/BATCH-PLAN.md` (your order from CLAUDE.md rule 11, e.g. closest deadlines first, then best fit). `python scripts/tracker.py` shows counts, limits, deadlines and errors.
+- `/clear` when Claude suggests it (200k soft, 300k hard). Open Chrome only when you need it. Tell Claude when usage is near the limit.
+- Update `answer-bank/facts.md` first when anything changes; it overrides older answers.
 
-## Keeping it good
-- **Answer bank:** `/apply` saves every submitted answer to `answer-bank/past-answers.md`. That's how the drafts get better over time.
-- **Facts:** when something changes (new role, new numbers, new project), update `answer-bank/facts.md` first. It overrides older answers.
-- **Notion (optional):** if your CV points live in Notion, add the connector so Claude can re-pull them: `claude mcp add --transport http notion https://mcp.notion.com/mcp`, then `/mcp` to sign in.
-- **Project swaps:** the optimiser may suggest swapping a project on your CV and drafts the bullets from your CV points. Make the change in your CV yourself, export it, and save it as `applications/jobs/<id>/cv.pdf`; that job then uses it instead of the default.
-
-## Which command, and keeping usage down
-- Use `/apply` for your first ~20 applications to build up the answer bank. After that, `/apply` for roles you really want or unusual questions, and `/apply-lite` for mass-apply roles or when usage is short. The tracker header counts tagged answers per question type; `/apply` tells you when each has 2+, which means lite is ready.
-- Start plain `claude` for `/find` and `/evaluate`, and for `/draft` when you paste the questions in. Start `claude --chrome` only when a form has to be read or filled, because browser tools add to every message while they're on.
-- Run `/clear` when Claude says the session is long (200k soft / 300k hard limit).
-- Batch: draft several first, then fill them all in one Chrome session (`/apply <link1> <link2> …` picks up the drafts).
-- LinkedIn is read-only for Claude: it searches and reads postings, but Easy Apply and any submission there are yours.
+## Where things live
+| Where | What |
+|---|---|
+| `applications/tracker.md` | One row per job: `found` → `scouted` → `drafted` → `ready` → `applied` (closed rows in `tracker-archive.md`) |
+| `applications/jobs/<id>/` | posting, questions, fit, answers, cover letter, review, log |
+| `applications/applied.xlsx` | Submitted applications, one sheet per track |
+| `applications/contacts.md`, `outreach-drafts.md` | Outreach contacts and drafted notes |
+| `answer-bank/` | Facts, stories, past answers, cover letters, outreach templates, interview notes (read its README first) |
 
 ## Troubleshooting
 | Problem | Fix |
 |---|---|
-| "Browser extension is not connected" | Restart Chrome and Claude Code, then `/chrome` → Reconnect extension |
-| Browser stops responding mid-form | A pop-up dialog may be blocking it; dismiss it and tell Claude to continue |
-| Agent not found | Make sure you started `claude` inside the `job-pipeline` folder |
-| A site asks you to create an account | Create it yourself, sign in, then tell Claude to continue |
-| Answers sound generic | Check the tiers in `answer-bank/README.md`; add a strong recent answer for that question type |
-| Commit fails with "Author identity unknown" | Run `git config --global user.name "<your name>"` and `git config --global user.email "<your email>"` |
-| Hooks fail on Windows | Install Git for Windows (for Git Bash) and Node.js, then restart Claude Code |
-
-## Credits
-- `.claude/skills/humanizer/` is [Humanizer](https://github.com/blader/humanizer) by Siqi Chen (MIT licence; see its `LICENSE`).
-- Ideas: hiring-panel CV review (https://www.instagram.com/reel/DeVIz_uS06F/) · LLM Council, independent reviewers plus a chair (https://www.instagram.com/reel/De1KdfXuIK3/)
-- Claude Code docs: https://code.claude.com/docs/en/skills.md · https://code.claude.com/docs/en/sub-agents.md · https://code.claude.com/docs/en/hooks-guide.md · https://code.claude.com/docs/en/chrome.md
+| "Browser extension is not connected" | Restart Chrome and Claude Code, then `/chrome` → Reconnect |
+| Browser stops mid-form | A dialog may be blocking it; dismiss it and tell Claude to continue |
+| Agent not found | Start `claude` inside the `job-pipeline` folder |
+| Workday wants an account | Create it yourself, sign in, tell Claude to continue |
+| Answers sound generic | Add a strong recent answer for that type to `answer-bank/past-answers.md` |

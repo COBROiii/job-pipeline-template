@@ -7,11 +7,65 @@
       "Bash(git push)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
-      "Bash(git log:*)"
+      "Bash(git log:*)",
+      "Bash(date*)",
+      "Bash(hostname*)",
+      "Bash(git fetch*)",
+      "Bash(git push -q*)",
+      "Bash(git rm inbox/lock.md)",
+      "Bash(ls*)",
+      "Bash(cat*)"
     ],
     "deny": [
       "Bash(git push --force:*)",
-      "Bash(git push -f:*)"
+      "Bash(git push -f:*)",
+      "Bash(git push*--force*)",
+      "Bash(git push* -f*)",
+      "Bash(git push*--delete*)",
+      "Bash(git push* +*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean*)",
+      "Bash(git branch -D*)",
+      "Bash(git filter-branch*)",
+      "Bash(rm *)",
+      "Bash(rmdir *)",
+      "Bash(del *)",
+      "Bash(erase *)",
+      "Bash(rd *)",
+      "Bash(find * -delete*)",
+      "PowerShell(Remove-Item*)",
+      "PowerShell(del *)",
+      "PowerShell(rm *)",
+      "Bash(curl*)",
+      "Bash(wget*)",
+      "Bash(ssh *)",
+      "Bash(scp *)",
+      "Bash(gh gist*)",
+      "Bash(gh repo*)",
+      "Bash(gh api*)",
+      "PowerShell(Invoke-WebRequest*)",
+      "PowerShell(Invoke-RestMethod*)",
+      "PowerShell(Send-MailMessage*)",
+      "Artifact",
+      "RemoteTrigger",
+      "CronCreate",
+      "mcp__5db5331c-14e5-4f88-ac6f-5614a21310df__send_message",
+      "mcp__5db5331c-14e5-4f88-ac6f-5614a21310df__reply",
+      "mcp__5db5331c-14e5-4f88-ac6f-5614a21310df__forward",
+      "mcp__5db5331c-14e5-4f88-ac6f-5614a21310df__delete_draft",
+      "mcp__5db5331c-14e5-4f88-ac6f-5614a21310df__delete_label",
+      "mcp__5db5331c-14e5-4f88-ac6f-5614a21310df__trash_message",
+      "mcp__5db5331c-14e5-4f88-ac6f-5614a21310df__trash_thread",
+      "mcp__58d38610-bfba-48d2-a749-b06d14507fba__notion-delete-pages",
+      "mcp__58d38610-bfba-48d2-a749-b06d14507fba__notion-delete-databases",
+      "mcp__58d38610-bfba-48d2-a749-b06d14507fba__notion-delete-comment",
+      "mcp__58d38610-bfba-48d2-a749-b06d14507fba__notion-create-comment",
+      "mcp__58d38610-bfba-48d2-a749-b06d14507fba__notion-calendar-create-events",
+      "mcp__58d38610-bfba-48d2-a749-b06d14507fba__notion-calendar-update-events",
+      "mcp__58d38610-bfba-48d2-a749-b06d14507fba__notion-calendar-cancel-events",
+      "mcp__58d38610-bfba-48d2-a749-b06d14507fba__notion-send-message-to-session",
+      "mcp__58d38610-bfba-48d2-a749-b06d14507fba__notion-spawn-session",
+      "mcp__58d38610-bfba-48d2-a749-b06d14507fba__notion-stop-session"
     ]
   },
   "hooks": {
@@ -29,18 +83,31 @@
         ]
       }
     ],
+    "PreToolUse": [
+      {
+        "matcher": "mcp__(claude-in-chrome|Claude_Browser)__(computer|browser_batch|javascript_tool|javascript_exec)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PATH=\"$PATH:/c/Program Files/nodejs\" node \"$CLAUDE_PROJECT_DIR/.claude/hooks/submit-guard.next.js\" || printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Submit guard could not run (is Node installed?): stop and ask the user.\"}}'",
+            "shell": "bash",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/clear-nudge.sh\"",
+            "command": "PATH=\"$PATH:/c/Program Files/nodejs\" node \"$CLAUDE_PROJECT_DIR/.claude/hooks/submit-guard.next.js\" || true",
             "shell": "bash",
             "timeout": 10
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/checkin-timer.sh\"",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/clear-nudge.sh\"",
             "shell": "bash",
             "timeout": 10
           }
@@ -53,12 +120,6 @@
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/clear-nudge.sh\"",
-            "shell": "bash",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/checkin-timer.sh\"",
             "shell": "bash",
             "timeout": 10
           }

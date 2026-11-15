@@ -19,7 +19,7 @@ Every cover letter for the main track follows these six parts, in this order:
 3. **The experiences relevant to this job specifically, in more detail.** Pick the one or two projects closest to this role and go deeper. Put the honest gap here, turned forward: "I haven't yet … but I'm keen to. My nearest work is …"
 4. **Why this company specifically, in detail.** One concrete fact about their products or work, found by research, never the careers-page values alone. Tie it back to a detail already in the letter. Location or relocation goes here if it matters.
 5. **Parts of the job description, targeted.** Name what the posting asks for in its own words and show in a sentence each where the user has done it, pointing back to the stories above. It can be a short paragraph of its own or sentences worked into parts 2–4. Either way, every key requirement in the posting must be answered somewhere.
-6. **Thank you and sign-off, as normal.** "Thank you for your time and consideration." then "Kind regards," and the user's name.
+6. **Thank you and sign-off, as normal.** "Thank you for your time and consideration." then "Kind regards," and the user's name. Emails end there: no phone number or LinkedIn URL in the sign-off.
 
 **Length:** about 500–600 words fits one page. Check the downloaded PDF is one page.
 
@@ -42,6 +42,12 @@ Compress the same arc:
 
 Never string three projects together with "also". If there's room for only one story, use one.
 
+## Write first, report after
+Don't leave `[CHECK: add an employer detail]` gaps in a cover letter. Research the employer yourself (WebSearch / their pages), add one verified, modest detail, cite the source in the file's notes, and tell the user afterwards what you added and what they need to read. Use `[CHECK]` only for facts about the user themselves.
+
+## Cover letter file name
+The PDF is always saved and uploaded as `<Your_Name>_Cover_Letter.pdf` (in `applications/jobs/<id>/`): recruiters see the filename, so underscores, your name, no job-specific suffix. The text source stays `cover-letter.md`.
+
 ## Checks before handing over a draft
 - [ ] Can the thread be said in one sentence? Write it at the top of answers.md as "Thread: …".
 - [ ] Does every paragraph or sentence group serve that thread?
@@ -50,4 +56,4 @@ Never string three projects together with "also". If there's room for only one s
 - [ ] Do all facts trace to the answer bank or CV, with planned vs done kept honest?
 - [ ] Cover letters: are all six parts there, in order, with part 2 reusing the best-model letter's wording?
 - [ ] Is every key requirement in the posting answered somewhere (part 5)?
-- [ ] Cover letters live in `applications/jobs/<id>/cover-letter.md`, and are uploaded only as a PDF made from the user's template (CLAUDE.md rule 8).
+- [ ] Cover letters live in `applications/jobs/<id>/cover-letter.md`, and are uploaded only as a PDF made from the user's template (CLAUDE.md rule 7).

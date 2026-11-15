@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Submit guard test 2</title>
+<h1>Dummy application 2</h1>
+<form onsubmit="document.getElementById('out').textContent='SUBMITTED'; return false;">
+  <label>City <input id="city" name="city"></label><br>
+  <label>Country <select id="country" onchange="document.getElementById('out').textContent='country='+this.value"><option value="">Select</option><option>United Kingdom</option><option>France</option></select></label><br>
+  <div id="chips"><span class="chip">Accounting <b class="chip__remove" onclick="this.parentElement.remove();document.getElementById('out').textContent='chip removed'">×</b></span></div>
+  <label><input type="checkbox" id="consent" onchange="document.getElementById('out').textContent='consent='+this.checked"> I accept the privacy notice and terms</label><br>
+  <button type="button" onclick="document.getElementById('out').textContent='next page'">Next</button>
+  <button type="submit" id="sub">Submit application</button>
+</form>
+<p id="out">idle</p>

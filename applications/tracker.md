@@ -1,13 +1,13 @@
 # Application tracker
 
-Statuses: `found` → `scouted` → `drafted` → `ready` (you approved the answers) → `applied`. Side exits: `skipped`, `blocked` (needs you: sign-in, CAPTCHA, missing CV, CHECK items).
-After `applied`: `rejected` (via `/outcome`, reason in the job's log.md and applied.xlsx).
+Statuses: `found` → `scouted` → `drafted` → `ready` (you approved the answers) → `applied`. Side exits: `skipped`, `closed` (posting gone or deadline passed), `waiting` (blocked on you: Notes say `waiting: #<n> <reason> (was <status>)`).
+After `applied`: `interview` (set by `/interview`), `rejected` (via `/outcome`, reason in the job's log.md and applied.xlsx). Counts, limits, deadlines and errors: `python scripts/tracker.py` (sessions run it instead of reading this file). `skipped`, `closed` and `rejected` rows move to `tracker-archive.md`; Notes stay under 200 characters (history goes in `log.md`).
 
 - **Fit**: the job-seeker's first guess (A/B/C), replaced by the evaluator's score, e.g. `81 A`.
 - **Answers**: the evaluator's answer score and verdict, e.g. `84 submit`, `68 revise`, `40 skip`.
 
 Applications submitted: 0
-Answer-bank coverage (tagged answers): motivation 0 · why-company 0 · teamwork 0 · technical-project 0 · failure 0. At 2+ each, /apply-lite is ready.
+Answer-bank coverage (tagged answers): motivation 0 · why-company 0 · teamwork 0 · technical-project 0 · failure 0. At 2+ each, /run lite is ready.
 
 Job ID format: `company-role` in lowercase with hyphens, e.g. `acme-graduate-engineer`.
 

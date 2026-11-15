@@ -52,3 +52,6 @@ Checked on every run, after the source searches: the job-seeker opens each caree
 
 ## Per-run limit
 Add at most 25 new jobs per run, best fits first.
+
+## Top-priority shortlist (for the Opus-high answer pass, CLAUDE.md Model routing)
+A-band jobs on this list get one high-effort revision before you review. TODO: add job IDs; while empty, high effort is never used.
