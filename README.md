@@ -1,49 +1,61 @@
 # Job application pipeline
 
-A job application assistant that runs inside Claude Code. Give it a job link and it reads the ad, scores your fit, drafts answers in your own voice, has a reviewer check them and fills the form in Chrome. It never presses Submit until you say yes. Rules are in `CLAUDE.md`; each command's details are in `.claude/skills/<command>/SKILL.md`.
+A job application assistant that runs inside Claude Code. Give it a job link and it reads the ad, scores your fit, drafts answers in your own voice, has a reviewer check them and fills the form in Chrome. It never presses Submit until you say yes. This file is the map; the rules are in `CLAUDE.md`; each command's steps are in `.claude/skills/<command>/SKILL.md`.
 
 ## Commands
 ```
  /run                orchestrator: drafts and fills with background agents, queues everything that needs you
                      in inbox/waiting-on-user.md (reply by number), carries on with jobs that don't
- /run prep           next 4 queue jobs, drafts only        /run lite <links>   quick, answer-bank answers
- /run unblock        clears the inbox one item at a time   night               bedtime run (run/night.md)
- /find [category]    job-seeker ──► applications/tracker.md
+ /run prep           next 4 queue jobs, drafts only        /run lite <links>   B-band route (see rule 11)
+ /run unblock        clears the inbox one item at a time, at the PC
+ /find [category]    job-seeker ──► applications/tracker.md (15 new roles; off while 30+ A-band jobs wait)
  /evaluate <link>    fit score /100 ──► jobs/<id>/fit.md   (blank: search-wide report)
- /draft <link>       ad + fit ► CV pick ► form-reader ► answer-optimiser ► chair review (full panel: shortlisted A-band)
- /apply <link>       picks up the draft ► your edits ► fills the form ► stops before Submit ► "Submit <Company> now?"
- /interview <co>     interview prep ──► jobs/<id>/prep.md (add `practice` for a mock interview)
- /outcome [co]       records a rejection (blank: finds them in Gmail)
+ /draft <link>       ad + fit ► CV pick ► form-reader ► answer-optimiser ► chair review (one revision at most)
+ /apply <link>       picks up the draft ► fills the form ► you review it once ► "Submit <Company> now?"
+ /interview <co>     interview prep ──► jobs/<id>/prep.md (add `practice` for a mock, `debrief <notes link>` after one)
+ /outcome [co]       records a rejection or assessment (blank: finds them in Gmail)
  /outreach <co>      finds 2–3 people and drafts messages you send ──► contacts.md
- /upgrade            works through inbox/upgrade-inbox.md (one run a week, at most 2 adoptions)
+ /outreach discover   lists mid-size firms with no posting, you pick, then the same people-finding
+ /upgrade            works through inbox/upgrade-inbox.md (one run a week; every adoption removes something)
 ```
 Everything is saved in files, so you can stop after any step and pick up later.
 
-**Submitting:** only an explicit yes to "Submit <Company> — <Role> now?" submits. A hook (`.claude/hooks/submit-guard.next.js`, needs Node) blocks submit-like clicks until then; test it with `node .claude/hooks/test/submit-guard.next.test.js`.
+## Statuses (tracker Status column)
+`found` → `scouted` (ad and form read) → `drafted` (answers written and reviewed) → `ready` (form filled to the last page before Submit; waiting for your one review and your yes) → `applied` → `interview` / `rejected`.
+Side exits: `waiting` (needs you; Notes start `waiting: #<n>`, the open inbox item), `skipped`, `closed` (posting gone or deadline passed, only after you approve). `skipped`, `closed` and `rejected` rows live in `tracker-archive.md`.
 
-## Setup (once)
-1. Install Claude Code (https://code.claude.com/docs/en/setup), Git (Git Bash on Windows), Node.js and Python (`pip install -r requirements.txt`). Run `claude`, then `/login` with your Claude account (not an API key, or the browser tools won't work).
-2. Clone your **private** copy; on two computers, clone on both. Sessions pull at start and push at the end.
-3. Fill every `TODO` in `CLAUDE.md`, `config/` and `answer-bank/facts.md` (ask Claude to interview you). CVs go in `cv/` as PDF plus `.md`.
-4. Install the **Claude in Chrome** extension, start `claude --chrome` when a form must be read or filled, check `/chrome` says Enabled, and sign in to job sites yourself.
-5. Check: `/agents` lists job-seeker, form-reader, form-filler, answer-optimiser, evaluator, outreach; `/evaluate` with nothing after it reads the tracker.
+## Scores
+- **Fit /100** (evaluator `fit`): **A** 75+ · **B** 60–74 · **C** 40–59 · **Drop** under 40 or ineligible. Under 60 you get a warning and decide; it is never blocked for you.
+- **Answers /100** (evaluator `chair`): `submit` 80+ with no hard fails · `revise` 60–79 or any hard fail · `skip` under 60.
+- **Reply** column: what came back (`none`, `assessment`, `interview`, `rejected`, with dates), so fit can be checked against results.
 
 ## Day to day
-- **The inbox** `inbox/waiting-on-user.md` holds everything waiting on you, tagged `[phone]` (answer in a line) or `[parsec]` (needs the screen: login, CAPTCHA, checking a form). Reply `3: yes, 5: use the second example`. A blocked page's URL is stored there; `/run unblock` reopens each one.
-- **Away from the PC:** Remote Control sessions push "Jobs: …" notifications; reply from the phone app.
-- **Night:** at about 22:00 type "night". It writes `inbox/lock.md` (the night flag the guard reads), works `NIGHT.md` or the queue, decides provisional calls and leaves `inbox/digest-<date>.md` for the morning.
-- **Queue:** `applications/BATCH-PLAN.md` (your order from CLAUDE.md rule 11, e.g. closest deadlines first, then best fit). `python scripts/tracker.py` shows counts, limits, deadlines and errors.
-- `/clear` when Claude suggests it (200k soft, 300k hard). Open Chrome only when you need it. Tell Claude when usage is near the limit.
-- Update `answer-bank/facts.md` first when anything changes; it overrides older answers.
+- **Session start:** Claude lists what is waiting on you, grouped by what you must do (all sign-ins together, all reviews together).
+- **The inbox** `inbox/waiting-on-user.md` holds everything waiting on you, numbered, tagged `[phone]` (answer in a line) or `[parsec]` (needs the screen). Reply `3: yes, 5: use the first example`. `/run unblock` reopens each blocked page.
+- **The queue:** `python scripts/tracker.py queue` (closest deadlines first, then best-fit engineering, patent, the rest). `python scripts/tracker.py` shows counts, limits, deadlines, replies by fit band and errors.
+- **Submitting:** agents fill to the last page; after your yes to "Submit <Company> — <Role> now?" Claude points you to the filled tab and you click Submit yourself. A hook (`.claude/hooks/submit-guard.next.js`, needs Node) blocks every submit-like click by Claude; test it with `node .claude/hooks/test/submit-guard.next.test.js`.
+- **Git:** sessions pull at the start; each command commits only its own files and pushes. Nothing is committed automatically at session end.
+- `/clear` when Claude suggests it. Update `answer-bank/facts.md` first when anything changes; it overrides older answers.
 
 ## Where things live
 | Where | What |
 |---|---|
-| `applications/tracker.md` | One row per job: `found` → `scouted` → `drafted` → `ready` → `applied` (closed rows in `tracker-archive.md`) |
-| `applications/jobs/<id>/` | posting, questions, fit, answers, cover letter, review, log |
+| `applications/tracker.md`, `tracker-archive.md` | One row per job; checked by `scripts/tracker.py` |
+| `applications/jobs/<id>/` | posting, questions, fit, research, answers, cover letter, review, outreach, log |
 | `applications/applied.xlsx` | Submitted applications, one sheet per track |
-| `applications/contacts.md`, `outreach-drafts.md` | Outreach contacts and drafted notes |
+| `applications/contacts.md` | Outreach contacts |
 | `answer-bank/` | Facts, stories, past answers, cover letters, outreach templates, interview notes (read its README first) |
+| `config/` | `criteria.md` (titles, exclusions), `sources.md` (where to search), `target-companies.md`, `profile.md` (form fields, diversity answers) |
+| `cv/`, `documents/` | The two CVs (`cv/SWAPS.md` for project swaps), transcripts and certificates |
+| `inbox/` | `waiting-on-user.md`, `upgrade-inbox.md` (ideas and pipeline mistakes) |
+| `.claude/` | skills (commands), agents, hooks, settings |
+
+## Setup (once)
+1. Install Claude Code (https://code.claude.com/docs/en/setup), Git (Git Bash on Windows), Node.js and Python (`pip install -r requirements.txt`). Run `claude`, then `/login` with your Claude account (not an API key, or the browser tools won't work).
+2. Clone your **private** copy; on two computers, clone on both.
+3. Fill every `TODO` in `CLAUDE.md`, `config/` and `answer-bank/facts.md` (ask Claude to interview you). CVs go in `cv/` as PDF plus `.md`.
+4. Install the **Claude in Chrome** extension, start `claude --chrome` when a form must be read or filled, check `/chrome` says Enabled, and sign in to job sites yourself.
+5. Check: `/agents` lists job-seeker, form-reader, form-filler, answer-optimiser, evaluator, outreach; `/evaluate` with nothing after it reads the tracker.
 
 ## Troubleshooting
 | Problem | Fix |

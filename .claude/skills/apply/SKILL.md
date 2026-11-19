@@ -1,41 +1,34 @@
 ---
 name: apply
-description: Full application cycle for roles the user cares about. Draft and review (or pick up an existing draft), take their edits, fill the form in Chrome, and submit only on their explicit yes.
+description: Full application cycle for roles the user cares about. Draft and review (or pick up an existing draft), fill the form in Chrome, take their one review, and submit only on their explicit yes.
 argument-hint: "<job link> [<job link> ...]"
 disable-model-invocation: true
 model: sonnet
 effort: medium
 ---
 
-Job links: `$ARGUMENTS`
-
-Follow the rules in `CLAUDE.md`. For each link:
+Job links: `$ARGUMENTS`. Start: `git pull --rebase`. For each link:
 
 ## 1–5. Draft and review
-Follow `.claude/skills/draft/SKILL.md` steps 1–5 (it picks up an existing draft instead of starting over). If the saved draft is more than 7 days old, fetch the link once and run that file's "Still open?" check before anything else. For several links, draft them all first, then fill them one at a time. A job prepared by `/run prep` (Notes "ready for review") starts from its existing `answers.md` and `cover-letter.md`; go straight to the review panel.
+`.claude/skills/draft/SKILL.md` steps 1–5 (it picks up an existing draft). A draft more than 7 days old: fetch the link once and run that file's "Still open?" check first. Several links: draft them all, then fill one at a time. A `/run prep` job starts from its existing `answers.md` and `cover-letter.md`.
 
-## 6. The user's edits
-Show the drafts (question → answer + word count), the review summary (verdict, 3 edits) and the CV to upload. Apply the user's edits to `answers.md` in their words. If `[CHECK` or `ASK USER` is left, list them, add them to the inbox (status `waiting`) and carry on with the next link while they answers. If the answers scored under 80 (verdict not `submit`), say so plainly: every application they have submitted scored 80+.
-Ask: "Are these the final answers for <Company> — <Role>?" On yes, set status `ready`.
+## 6. Fill, then your single review
+Browser work runs in form-filler, never here (rule 10).
+1. Rule-17 check. If the inbox has Decided items for this job, evaluator `decided <id>` (opus medium) first: apply its keep/undo lines, queue NEEDS USER (rule 18). evaluator `final <id>` (sonnet medium); if not `clear`, show the problems and stop.
+2. form-filler `fill <id> <link>` (sonnet medium): fills from answers.md and profile.md, uploads, stops before Submit (rule 6). A question it can't answer or a blocker → inbox item (rule 14), next link; once they answer, rerun `fill` (it resumes from `log.md`). Status `ready`.
+3. The user reviews the filled form once: the tab URL, what's filled and blank, answers (question → answer + word count), chair verdict, score and 3 edits, the CV uploaded, and every assumption made. Under 80 (verdict not `submit`): say so plainly; every application they have submitted scored 80+. If a cover letter exists, ask whether to make the FlowCV PDF (rule 7).
+4. Edits → answer-optimiser revise with their words, then `fill` again. FlowCV yes → form-filler `flowcv <id>`, move the PDF to `applications/jobs/<id>/Your_Name_Cover_Letter.pdf`, then `fill` to upload it.
 
-## 7. Fill the form (Chrome, via `form-filler`)
-0. `git pull --rebase` and re-check the tracker row and `log.md` (CLAUDE.md rule 17). Stop if the job is already `applied`/`interview`/`rejected` or submitted.
-Browser work runs in the `form-filler` agent so screenshots and page text stay out of this session's context. Don't drive Chrome here yourself, except for a one-off check the user asks for.
-1. Run `evaluator` mode `final <id>`. If it isn't `clear`, show the problems and stop.
-2. Cover letter (CLAUDE.md rule 7): if one is needed and the user agrees for this job, run `form-filler` mode `flowcv <id>`, then move the downloaded PDF to `applications/jobs/<id>/<Your_Name>_Cover_Letter.pdf`.
-3. Run `form-filler` mode `fill <id> <link>` (say whether to upload the cover-letter PDF). It fills from answers.md and profile.md, uploads, and stops before Submit.
-4. If it returns a question not covered by answers.md or profile.md, or a blocker (sign-in, CAPTCHA), add an inbox item, set status `waiting`, log it, and move on to the next link (CLAUDE.md rule 14). Once they answers, rerun `fill` to continue; it resumes from `log.md`.
-5. **Stop before Submit.** `git pull --rebase`, then re-check the tracker row and `log.md` (CLAUDE.md rule 17); if already `applied`/`interview`/`rejected` or submitted, stop and tell the user. Otherwise tell the user what's filled and what's blank, and ask them to check the tab. Then ask: **"Submit <Company> — <Role> now? (yes / no) — tracker: not yet applied"**
-6. Only an explicit yes in reply to that question counts: run `form-filler` mode `submit <id>` quoting their yes. Anything else leaves it unsubmitted.
+## 7. Submit
+`git pull --rebase` and the rule-17 check again; evaluator `decided <id>` again if Decided items appeared since step 6. Ask the submit question (rule 1). Only an explicit yes counts: tell them which Chrome tab holds the filled form (the one form-filler left open) and never navigate or reload it, since that can wipe the answers, and say "Submit is yours to click". Agents never submit. When they say it's sent (or the confirmation email arrives), go to step 8.
 
 ## 8. After submission
 Once the confirmation page or email is seen:
-- Tracker: status `applied`, Notes `applied <date>`. Then `python scripts/tracker.py`: its submitted count must match applied.xlsx (0 errors).
+- Tracker: status `applied`, Notes `applied <date>`, Reply `none`. `python scripts/tracker.py`: submitted count must match applied.xlsx (0 errors).
 - `log.md`: one line.
-- `applications/applied.xlsx`: append a row to the track's sheet with openpyxl (electronics/building-services → "Engineering", consulting → "Consulting", patent → "Patent Law"). Status `Application submitted`; Rolling/CV/Cover Letter as Yes/No; Answers = the answers.md path; copy the row above's formatting and extend the auto-filter. If the save fails, ask the user to close Excel.
+- `applications/applied.xlsx`: append a row to the track's sheet with openpyxl (electronics/building-services → "Engineering", consulting → "Consulting", patent → "Patent Law"). Status `Application submitted`; Rolling/CV/Cover Letter as Yes/No; Answers = the answers.md path; copy the row above's formatting and extend the auto-filter. For the Cover Letter column and the exact role title, use the sent letters (<TODO: where you keep them, e.g. a Google Doc named in `answer-bank/README.md`>). If the save fails, ask the user to close Excel.
 - `answer-bank/past-answers.md`: under "## Pipeline answers (tagged)" add `### <Company> — <Role> (<date>)`, then each final answer as `**[<type>]** <question>` + the answer. Types: motivation, why-company, teamwork, technical-project, failure, leadership, other.
-- Update the tracker header's coverage line (count per type). When motivation, teamwork, technical-project, failure and why-company each have at least 2, tell the user: "The answer bank now covers the common question types, so /run lite is ready for mass-apply roles."
+- Update the tracker header's coverage line (count per type). When motivation, teamwork, technical-project, failure and why-company each have 2+, tell the user: "The answer bank now covers the common question types, so /run lite is ready for mass-apply roles."
+- Ask once: "Draft a short LinkedIn message to the recruiter or hiring manager at <Company> about this application? (yes / no)". On yes, run the `outreach` agent (sonnet medium) for this job only: one person (graduate recruiter or hiring manager), a short message referencing the application, logged in `applications/contacts.md`. The user sends it themself.
 
-- **Recruiter message offer:** after the confirmation, ask once: "Draft a short LinkedIn message to the recruiter or hiring manager at <Company> about this application? (yes / no)". On yes, run the `outreach` agent (sonnet) for this job only: read-only LinkedIn search, one person (graduate recruiter or hiring manager), a short message that references the application just submitted, logged in `applications/contacts.md` and saved with the job. The user sends it themselves; never connect or message (the outreach skill). On no, move on.
-
-End: commit and push (`apply: <company> <role>`), then "Mode done." (see CLAUDE.md rule 10 on /clear)
+End: commit and push per rule 20 (`apply: <company> <role>`), then "Mode done."

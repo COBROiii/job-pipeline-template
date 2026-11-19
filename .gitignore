@@ -4,5 +4,7 @@
 Thumbs.db
 .DS_Store
 .claude/hooks/.counts/
-.claude/hooks/.submit-approved
 inbox/lock.md
+
+# Project report PDFs stay on this PC (facts are in project-reports/INDEX.md)
+project-reports/*.pdf

@@ -37,7 +37,7 @@ if [ "$tokens" -lt "$SOFT" ]; then
 elif [ "$tokens" -lt "$HARD" ]; then
   if [ "$tier" -lt 1 ]; then
     tier=1
-    msg="Context check: ~$((tokens / 1000))k tokens of context (soft limit $((SOFT / 1000))k). Carry on with the current job. When it is finished (or the command ends), stop before starting the next job, make sure tracker/log.md are saved, and suggest the user runs /clear, then the same command for the remaining jobs."
+    msg="Context check: ~$((tokens / 1000))k tokens of context (soft limit $((SOFT / 1000))k). Carry on with the current job. When it is finished (or the command ends), stop before starting the next job, make sure tracker/log.md are saved, write a resume prompt of 10 lines or fewer to inbox/resume.md (rule 10), show it, and suggest the user runs /clear, then the same command for the remaining jobs."
   fi
 elif [ "$tier" -lt 2 ] || [ "$since" -ge 10 ]; then
   tier=2; since=0

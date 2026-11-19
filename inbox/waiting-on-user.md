@@ -9,7 +9,10 @@ The one queue of everything only you can do (CLAUDE.md rule 14). Only the main s
 - **Store the URL, never a tab id.** `/run unblock` opens it fresh.
 - P0 = closes within 72 hours · P1 = closes within 7 days, or a submit · P2 = fit 75+, or closes within 14 days · P3 = the rest.
 - `submit` items are always asked alone, word for word: "Submit <Company> — <Role> now? (yes / no) — tracker: not yet applied". A batched "3: yes" never submits anything (rule 1).
+- **Do it or drop it:** an item open more than 7 days is asked once as "do it or drop it?" and gets `asked-drop <date>`. No answer by the next session: the job goes to `skipped` ("dropped: no answer to #<n>") and the item moves to Answered.
 - On an answer: move the item to Answered with your words verbatim, the date and where it was saved, then resume that job.
+
+**New ids:** `python scripts/tracker.py next-id` (highest id in this file + 1). Run it right before adding, and commit the inbox at once.
 
 ## Decided, please review
 _None._
@@ -17,5 +20,5 @@ _None._
 ## Open
 _None._
 
-## Answered
+## Answered (kept 14 days, then deleted)
 _None._

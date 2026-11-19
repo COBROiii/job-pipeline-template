@@ -12,7 +12,6 @@
       "Bash(hostname*)",
       "Bash(git fetch*)",
       "Bash(git push -q*)",
-      "Bash(git rm inbox/lock.md)",
       "Bash(ls*)",
       "Bash(cat*)"
     ],
@@ -85,7 +84,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "mcp__(claude-in-chrome|Claude_Browser)__(computer|browser_batch|javascript_tool|javascript_exec)",
+        "matcher": "mcp__(claude-in-chrome|Claude_Browser|remote-devices__Claude_Browser)__(computer|browser_batch|javascript_tool|javascript_exec)",
         "hooks": [
           {
             "type": "command",
@@ -99,12 +98,6 @@
     "UserPromptSubmit": [
       {
         "hooks": [
-          {
-            "type": "command",
-            "command": "PATH=\"$PATH:/c/Program Files/nodejs\" node \"$CLAUDE_PROJECT_DIR/.claude/hooks/submit-guard.next.js\" || true",
-            "shell": "bash",
-            "timeout": 10
-          },
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/clear-nudge.sh\"",

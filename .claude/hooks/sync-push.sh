@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# SessionEnd: commit anything left uncommitted (e.g. hand edits) and push it.
+# SessionEnd: push commits this session made. It never stages or commits anything (CLAUDE.md rule 20):
+# each command commits its own files by name, so a parallel chat's half-finished work is left alone.
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
-
-git add -A
-if ! git diff --cached --quiet; then
-  git commit -q -m "session: auto-sync $(date '+%Y-%m-%d %H:%M') from $(hostname)"
-fi
 
 # Push only if there are local commits GitHub doesn't have yet.
 if [ -n "$(git log --oneline @{u}..HEAD 2>/dev/null)" ]; then
   if ! git push -q 2>/dev/null; then
     # Remote moved on: rebase onto it and retry; on conflict, back out and leave
-    # the commit local for the next session's pull to surface.
-    if git pull --rebase -q 2>/dev/null; then
+    # the commits local for the next session's pull to surface.
+    if git pull --rebase --autostash -q 2>/dev/null; then
       git push -q 2>/dev/null
     else
       git rebase --abort >/dev/null 2>&1
     fi
   fi
 fi
+
+# Uncommitted files are reported, not committed; the next session start repeats this.
+left=$(git status --porcelain 2>/dev/null | wc -l | tr -d ' ')
+[ "${left:-0}" -gt 0 ] && printf '{"systemMessage":"Sync: %s uncommitted file(s) left as they are (not pushed)."}\n' "$left"
 exit 0

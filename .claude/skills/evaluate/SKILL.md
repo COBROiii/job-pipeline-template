@@ -9,10 +9,10 @@ effort: medium
 
 Target: `$ARGUMENTS`
 
-Follow the rules in `CLAUDE.md`. Run `git pull --rebase` first. Agents never edit the tracker (CLAUDE.md rule 9): apply each `TRACKER: <id> | <Column>=<value> | Notes+=<text>` line they return to that row yourself, and turn each `NEEDS USER:` line into an inbox item (rule 14).
+Start: `git pull --rebase`. Apply the `TRACKER:` lines the evaluator returns and turn `NEEDS USER:` lines into inbox items (rules 9, 14).
 
-- **Job link** → find or add its tracker row, then `evaluator` mode `fit` for that ID. Show score, grade and the one-line reason.
-- **Application folder with `answers.md`** → `evaluator` `chair <id>`, saved to `review.md` (add `panel` for the three lenses first; default only for shortlisted A-band). Show verdict, score, hard fails and the 3 edits.
-- **Blank** → `evaluator` mode `report`, then from the tracker: counts per status, applications submitted, A/B jobs closing within 14 days that aren't applied, `waiting` jobs with their open items in `inbox/waiting-on-user.md`, and drafts whose verdict isn't `submit`.
+- **Job link** → find or add its tracker row, then `evaluator` `fit <id>` (`model: "opus", effort: "medium"`). Show score, grade and the one-line reason.
+- **Application folder with `answers.md`** → `evaluator` `chair <id>` (`model: "opus", effort: "medium"`), saved to `review.md`. Show verdict, score, hard fails and the 3 edits.
+- **Blank** → `evaluator` `report` (`model: "opus", effort: "medium"`), then from `python scripts/tracker.py` (Grep the tracker for anything it doesn't show): counts, submissions, A/B jobs closing within 14 days and not applied, `waiting` jobs with their open inbox items, and drafts whose verdict isn't `submit`.
 
-End: commit and push (`evaluate: <summary>`), then "Mode done." (see CLAUDE.md rule 10 on /clear)
+End: commit and push per rule 20 (`evaluate: <summary>`), then "Mode done."

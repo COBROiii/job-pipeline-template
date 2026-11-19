@@ -19,7 +19,7 @@ Every cover letter for the main track follows these six parts, in this order:
 3. **The experiences relevant to this job specifically, in more detail.** Pick the one or two projects closest to this role and go deeper. Put the honest gap here, turned forward: "I haven't yet … but I'm keen to. My nearest work is …"
 4. **Why this company specifically, in detail.** One concrete fact about their products or work, found by research, never the careers-page values alone. Tie it back to a detail already in the letter. Location or relocation goes here if it matters.
 5. **Parts of the job description, targeted.** Name what the posting asks for in its own words and show in a sentence each where the user has done it, pointing back to the stories above. It can be a short paragraph of its own or sentences worked into parts 2–4. Either way, every key requirement in the posting must be answered somewhere.
-6. **Thank you and sign-off, as normal.** "Thank you for your time and consideration." then "Kind regards," and the user's name. Emails end there: no phone number or LinkedIn URL in the sign-off.
+6. **Thank you and sign-off, as normal.** "Thank you for your time and consideration." then "Kind regards," and the user's name. Emails end there: no phone number or LinkedIn URL in the sign-off or in application emails (it is on the CV).
 
 **Length:** about 500–600 words fits one page. Check the downloaded PDF is one page.
 
@@ -32,6 +32,9 @@ Letters for other tracks (e.g. a non-technical fallback) keep the same story pri
 - **Decisions, not duties.** "I cut the design from six parts to four, so I…" rather than "responsible for the design".
 - **The employer paragraph calls back.** It reuses a detail from earlier in the letter, so the reason for joining comes out of the story rather than out of the careers page.
 - **Their voice.** As described in `answer-bank/README.md` › "How I write now". Short plain sentences, first person, past tense for finished work, no adjectives selling themselves.
+
+## Frame positively
+Never write a sentence about what the user couldn't do, didn't measure or hasn't started. Say what they did and what it achieved: "I couldn't measure the effect" becomes what they changed and why it should help, with no need to quantify an improvement to claim it. Rule 4 still holds: reframe without inventing numbers or claiming measured results that were only simulated. Failure-and-lesson questions are the exception: there the lesson is the answer.
 
 ## Short answers (100 words to ~1,500 characters)
 Compress the same arc:
@@ -50,10 +53,9 @@ The PDF is always saved and uploaded as `<Your_Name>_Cover_Letter.pdf` (in `appl
 
 ## Checks before handing over a draft
 - [ ] Can the thread be said in one sentence? Write it at the top of answers.md as "Thread: …".
-- [ ] Does every paragraph or sentence group serve that thread?
-- [ ] Does each paragraph's first sentence link to the one before?
+- [ ] Does every paragraph serve that thread, and does each first sentence link to the one before?
 - [ ] Does the employer part call back to a detail from earlier?
-- [ ] Do all facts trace to the answer bank or CV, with planned vs done kept honest?
+- [ ] Do all facts trace to the answer bank or CV (rule 4), with planned vs done kept honest?
 - [ ] Cover letters: are all six parts there, in order, with part 2 reusing the best-model letter's wording?
 - [ ] Is every key requirement in the posting answered somewhere (part 5)?
 - [ ] Cover letters live in `applications/jobs/<id>/cover-letter.md`, and are uploaded only as a PDF made from the user's template (CLAUDE.md rule 7).
