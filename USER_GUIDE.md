@@ -2,17 +2,17 @@
 
 This folder is a job application assistant that runs inside **Claude Code**. You give it job links (or let it search for you); it reads each ad, scores how well you fit, drafts your answers in your own voice, has a reviewer check them, and fills the application form in Chrome. **It never submits anything.** It stops on the last page, shows you what it filled, and you click Submit yourself.
 
-You don't need to code. You type commands like `/draft <link>` and answer Claude's questions in plain English. This guide takes you from a fresh copy to your first application, then covers the daily routine. For a one-page reference (every command, status and file) see [README.md](README.md); the rules Claude follows are in [CLAUDE.md](CLAUDE.md).
+You don't need to code. You type commands like `/run` and answer Claude's questions in plain English, and you can reshape the whole pipeline the same way: just ask Claude (section 3). This guide starts from a computer with nothing installed and ends with the recommended daily workflow. For a one-page reference (every command, status and file) see [README.md](README.md); the rules Claude follows are in [CLAUDE.md](CLAUDE.md).
 
 ---
 
 ## Contents
 1. [What you need](#1-what-you-need)
-2. [Get your own copy](#2-get-your-own-copy)
-3. [Make it yours](#3-make-it-yours)
+2. [Set up from scratch](#2-set-up-from-scratch)
+3. [Make it yours (by prompting)](#3-make-it-yours-by-prompting)
 4. [Check it works](#4-check-it-works)
 5. [Your first application](#5-your-first-application)
-6. [The daily routine](#6-the-daily-routine)
+6. [The recommended workflow: /run and /run ahead](#6-the-recommended-workflow-run-and-run-ahead)
 7. [The commands in detail](#7-the-commands-in-detail)
 8. [What Claude will and won't do](#8-what-claude-will-and-wont-do)
 9. [Reading the scores](#9-reading-the-scores)
@@ -24,103 +24,137 @@ You don't need to code. You type commands like `/draft <link>` and answer Claude
 
 ## 1. What you need
 
-| Tool | Why | Get it |
+| | What | Why |
 |---|---|---|
-| A paid Claude plan (Pro or Max) | Claude Code runs on it; Max gives far more room for long runs | claude.ai |
-| **Claude Code** | Where you type the commands | https://code.claude.com/docs/en/setup |
-| **Google Chrome** + **Claude in Chrome** extension | Reading job sites and filling forms | Chrome Web Store |
-| **Git** (on Windows: Git for Windows, which includes Git Bash) | Saving your work to GitHub; the hooks run in Bash | https://git-scm.com |
-| **Node.js** | Runs the submit guard, the hook that blocks Claude from clicking Submit | https://nodejs.org |
-| **Python 3** | The tracker and answer-check scripts, and the applied-jobs spreadsheet | https://python.org |
-| A **GitHub** account | A private copy of this repo | github.com |
+| Account | A paid **Claude plan** (Pro or Max; Max recommended for `/run`) | Claude Code runs on it |
+| Account | A **GitHub** account | Your private copy of this repo |
+| Install | **Git** (Windows: Git for Windows, which includes Git Bash) | Saving your work; the hooks run in Bash |
+| Install | **Node.js** (LTS) | Runs the submit guard, which blocks Claude from clicking Submit |
+| Install | **Python 3** | The tracker, answer-check and spreadsheet scripts |
+| Install | **Claude Code** | Where you type the commands |
+| Install | **Google Chrome** + the **Claude in Chrome** extension | Reading job sites and filling forms |
+| Optional | Gmail and Notion connectors in Claude | `/outcome` and job alerts read Gmail; CV points and the interview log can live in Notion |
 
-Optional connectors (turn them on in Claude only when a step needs them): **Gmail** (`/outcome` reads rejections; `/find` can read job-alert emails), **Notion** (CV points page, interview log).
+## 2. Set up from scratch
 
-## 2. Get your own copy
+Do these once, in order. If a step fails, paste the error into Claude (claude.ai, or Claude Code once it's installed) and ask what to do.
 
-1. On GitHub, click **Use this template** (or fork). **Make your copy private:** it will hold your CV, transcript and every answer you write.
-2. Clone it:
-   ```bash
-   git clone https://github.com/<your-username>/job-pipeline.git
-   cd job-pipeline
-   pip install -r requirements.txt
-   ```
-3. Start Claude Code in that folder with `claude`, then type `/login` and sign in with your Claude account (not an API key, or the browser tools won't work).
-4. Using two computers? Clone on both. Each session pulls at the start and pushes at the end, so they stay in step.
+**1. Install the tools.**
+- **Windows:** install [Git for Windows](https://git-scm.com/download/win) (accept the defaults), [Node.js LTS](https://nodejs.org) and [Python 3](https://python.org/downloads) (tick **"Add python.exe to PATH"**). Then open **PowerShell**.
+- **Mac:** open **Terminal** and run `xcode-select --install` (this gives you Git), then install [Node.js LTS](https://nodejs.org) and [Python 3](https://python.org/downloads).
+- Check each one: `git --version`, `node --version`, `python --version` (Mac: `python3 --version`). Each should print a version number.
 
-## 3. Make it yours
+**2. Install Claude Code.** Follow https://code.claude.com/docs/en/setup (one command for your system). Check with `claude --version`.
 
-Every file you need to fill in has `TODO` markers. The quickest way: start Claude and say **"Interview me to fill in every TODO in CLAUDE.md, config/ and answer-bank/."** It asks questions and writes your answers in.
+**3. Get your own copy.** On this repo's GitHub page click **Use this template → Create a new repository** and set it to **Private**: it will hold your CV, transcript and every answer you write. Then:
+```bash
+git clone https://github.com/<your-username>/<your-repo>.git job-pipeline
+cd job-pipeline
+pip install -r requirements.txt
+```
+(Mac: `pip3`.) Using two computers? Clone on both: each session pulls at the start and pushes at the end.
 
-Fill these, in this order:
+**4. Sign in.** In that folder run `claude`, type `/login` and sign in with your **Claude account** (not an API key, or the browser tools won't work). Accept the prompt to trust the folder.
+
+**5. Connect Chrome.** Install **Claude in Chrome** from the Chrome Web Store and sign in to it with the same Claude account. From now on start Claude Code with `claude --chrome`, then type `/chrome`: it should say **Enabled**. In your normal Chrome, sign in to LinkedIn and the job boards you use. Claude works inside your signed-in Chrome but never logs in for you.
+
+**6. Optional connectors.** In Claude's settings, connect **Gmail** (read and draft only; Claude never sends) and **Notion** if you use them. They stay off except for the step that needs them.
+
+## 3. Make it yours (by prompting)
+
+**Customise as much as you can, and do it by asking Claude rather than editing files by hand.** Everything here is plain-English Markdown: the rules (`CLAUDE.md`), each command (`.claude/skills/`), each agent (`.claude/agents/`) and your data (`config/`, `answer-bank/`). Claude can read and change all of it, keeps the files consistent with each other, and tests what it changes (rule 19). The template is a starting point, not a finished product: the closer it fits your search, your voice and your habits, the better it works.
+
+Start with: **"Interview me to fill in every TODO in CLAUDE.md, config/ and answer-bank/."** It asks a batch of questions at a time and writes your answers in. Then keep going, for example:
+- "My tracks are software engineering, then data, then product. Update criteria.md, the evaluator's track points and CLAUDE.md to match."
+- "Add Otta and Bright Network to my sources, after LinkedIn."
+- "Here's my CV [paste]. Turn it into cv-points.md and three STAR stories in stories.md."
+- "Here are four answers I wrote last year [paste]. Add the best to past-answers.md and describe my writing voice."
+- "I'm in Manchester and won't relocate. Change the location scores."
+- "My cover letters should be shorter and less formal. Change story-flow to match."
+- "Pause drafting for B-band jobs" / "Start drafting B-band jobs again."
+- After a mistake: "That answer invented a grade. Fix the rule so it can't happen again."
+
+The files you'll shape most:
 
 | File | What goes in it |
 |---|---|
-| [CLAUDE.md](CLAUDE.md) | Your name, two or three lines about you, your tracks in priority order, the B-band pause if you want it (rule 11) |
-| [config/criteria.md](config/criteria.md) | What you're applying for, your tracks (short IDs like `engineering`), titles, locations, exclusions |
-| [config/profile.md](config/profile.md) | Everything a form asks: contact details, right to work, education, diversity answers. Claude fills forms from this without asking |
-| [config/sources.md](config/sources.md) | Where `/find` searches (LinkedIn first, then graduate boards). Optional: job-alert emails |
-| [config/target-companies.md](config/target-companies.md) | Careers pages to check directly |
-| [answer-bank/facts.md](answer-bank/facts.md) | **The source of truth.** Every date, grade, number and status. Add a "Claims to avoid" list for anything no longer true |
-| `answer-bank/stories.md`, `cv-points.md`, `past-answers.md` | Your STAR stories, CV bullets and your best past answers. The more real material here, the more the drafts sound like you |
-| `cv/` | Your CVs as PDF plus a `.md` copy; [cv/SWAPS.md](cv/SWAPS.md) says which CV suits which track |
-| [scripts/check_answers.py](scripts/check_answers.py) | Optional: add stale claims to `STALE` (e.g. a job that has ended) so they're caught automatically |
-
-Then install **Claude in Chrome**, sign in to LinkedIn and the job boards you use (in your normal Chrome), and start Claude with `claude --chrome` whenever forms need reading or filling. `/chrome` should say Enabled.
+| [CLAUDE.md](CLAUDE.md) | Your name, a few lines about you, your tracks in priority order, your queue order (rule 11) |
+| [config/criteria.md](config/criteria.md) | What you're applying for, tracks, titles, locations, exclusions |
+| [config/profile.md](config/profile.md) | Everything a form asks: contact details, right to work, education, diversity answers. Forms are filled from this without asking |
+| [config/sources.md](config/sources.md), [config/target-companies.md](config/target-companies.md) | Where `/find` searches, careers pages to check directly, optional job-alert emails |
+| [answer-bank/facts.md](answer-bank/facts.md) | **The source of truth.** Every date, grade, number and status, plus "Claims to avoid" |
+| `answer-bank/stories.md`, `cv-points.md`, `past-answers.md` | Your stories, CV bullets and best past answers. The more real material, the more the drafts sound like you |
+| `cv/` and [cv/SWAPS.md](cv/SWAPS.md) | Your CVs (PDF plus `.md`) and which CV suits which track |
+| [scripts/check_answers.py](scripts/check_answers.py) | Optional: claims that are no longer true (e.g. a job that has ended) in `STALE`, so they're caught automatically |
 
 ## 4. Check it works
 
-Run these once:
+Ask Claude **"Run the setup checks in section 4 of USER_GUIDE.md"**, or run them yourself:
 - `/agents` lists **job-seeker, form-reader, form-filler, answer-optimiser, evaluator, outreach**.
 - `python scripts/tracker.py` prints a summary with **0 errors**.
-- `node .claude/hooks/test/submit-guard.next.test.js` passes (this proves the submit guard is blocking Submit clicks).
-- `/evaluate` with nothing after it reads the tracker and writes a short report.
+- `node .claude/hooks/test/submit-guard.next.test.js` says **all tests passed** (the submit guard is blocking Submit clicks).
+- `/chrome` says **Enabled**.
 
 ## 5. Your first application
 
-Pick one job you actually want and walk it through by hand. This shows you every step before you let `/run` do them in bulk.
+Walk one job you actually want through by hand. It shows you every step before you let `/run` do them in bulk.
 
 1. **`/evaluate <link>`**: reads the ad and writes `applications/jobs/<id>/fit.md` with a score out of 100 and the reasons. A (75+) is worth a full application; B (60–74) is a maybe; below 60 Claude warns you and you decide.
 2. **`/draft <link>`**: picks your CV, opens the form in Chrome and records every question (`questions.md`), researches the company, drafts each answer and a cover letter if needed (`answers.md`, `cover-letter.md`), then a reviewer scores them (`review.md`). Anything it can't back up from your answer bank is marked `[CHECK: …]` and asked of you; it never invents facts.
-3. **Read `answers.md`.** Change anything that doesn't sound like you, or tell Claude what to change.
+3. **Read `answers.md`.** Change anything that doesn't sound like you, or tell Claude what to change (and, if it's a pattern, ask it to update the rules so it doesn't happen again).
 4. **`/apply <link>`**: checks the answers once more, fills the form in Chrome to the page before Submit, and uploads your CV (and the cover letter PDF). Then it shows you the tab, what it filled, what it assumed and what it left blank.
 5. **Review the filled form in Chrome.** Claude asks **"Submit <Company> — <Role> now? (yes / no)"**. Say yes, then **click Submit yourself** in that tab. Tell Claude when it's sent; it records the application in the tracker and `applications/applied.xlsx`.
 
-## 6. The daily routine
+## 6. The recommended workflow: /run and /run ahead
 
-Once you trust the steps, let `/run` do most of the work.
+Once your first application has gone through, let **`/run`** do the work, and spend your own time only on what needs you: answering questions, reviewing filled forms and clicking Submit.
 
-**Start of session.** Claude pulls the latest from GitHub and shows what is waiting on you, grouped by what you have to do (all sign-ins together, all reviews together). The first session of the day also runs `/outcome` to pick up rejections and assessments from Gmail.
+**Every session.** Start Claude with `claude --chrome` in the folder. It pulls the latest from GitHub and shows what is waiting on you, grouped by what you have to do (sign-ins together, reviews together). The day's first session also runs `/outcome` to pick up rejections and assessments from Gmail.
 
-**`/run`** works through the queue (`python scripts/tracker.py queue`: closest deadlines first, then best fit). For each job it drafts, reviews and fills in the background. Anything that needs you (a sign-in, a missing fact, a judgement call) goes into **`inbox/waiting-on-user.md`** as a numbered item and Claude moves on to the next job instead of waiting.
+**`/run` (the main chat).** Type `/run` and leave it going. It works through the queue (`python scripts/tracker.py queue`: closest deadlines first, then best fit), and for each job it scores fit, reads the form, drafts answers and a cover letter, has them reviewed (one revision at most), fills the form to the page before Submit, and asks you to review. It runs at most two background agents at once: one in Chrome, one drafting or reviewing. Anything that needs you goes into **`inbox/waiting-on-user.md`** as a numbered item, and `/run` moves on to the next job instead of waiting. It posts open items as one numbered batch; reply in one line, e.g. `3: yes, 5: use the second example, 7: skip`. Jobs you've just answered are resumed first.
 
-**Answering the inbox.** Reply in one line: `3: yes, 5: use the second example, 7: skip`. Items are tagged:
-- `[phone]`: answerable from anywhere in a line.
-- `[parsec]`: needs your screen (a sign-in, a CAPTCHA, a page to check). Run **`/run unblock`** at your computer and Claude reopens each blocked page for you, one at a time.
+**`/run ahead` (optional second chat).** When the queue is long and you have usage to spare, open a **second Claude Code window in the same folder** and type `/run ahead`. It takes the jobs from position 7 down the queue (or the job ids you give it) while the main `/run` works the top. The two chats stay out of each other's way:
+- each claims a job in its `log.md` before touching it, and never touches the other's jobs or companies;
+- each has its own Chrome tab group (up to 10 tabs each);
+- only the main chat pulls and pushes; run-ahead commits only its own files;
+- the daily limits count both chats; over 70% usage each runs one agent at a time, and at 90% run-ahead pauses;
+- run-ahead asks only about its own jobs, in its own window, and submit questions are still one at a time.
 
-**Submitting.** Submit questions are always asked one job at a time, never in a batch. After your yes, you click Submit in the tab Claude names.
+Use it when there's a backlog and plenty of usage left; skip it on a Pro plan or a quiet week. When it ends, it releases its unfinished jobs back to the main chat.
 
-**Ending.** Each command commits and pushes its own files. When Claude suggests `/clear` (long sessions get slow and expensive), do it; everything is saved in files and the next command picks up where you left off.
+**Inbox tags.** `[phone]` items can be answered from anywhere in a line. `[parsec]` items need your screen (a sign-in, a CAPTCHA, a page to check): at your computer, run **`/run unblock`** and Claude reopens each blocked page, one at a time.
 
-**Weekly.** `/find` for new jobs (it switches itself off while 30+ A-band jobs are waiting), `/outreach` for one or two target companies, `/upgrade` to apply the pipeline fixes noted during the week.
+**Submitting.** Each submit question is asked alone, one job at a time. Check the filled form in the tab Claude names, say yes, then **click Submit yourself**. Tell Claude when it's sent and it records the application.
+
+**Context and usage.** Long chats get slow and costly. At about 200k tokens Claude finishes the current job, writes a short resume note to `inbox/resume.md` and suggests `/clear`: do it, then run the same command again. Everything lives in files, so nothing is lost. Over 80% of the 5-hour usage limit it runs one agent at a time; at 98% it saves everything and stops.
+
+**A typical week.**
+
+| When | What |
+|---|---|
+| Each session | Start, answer the batch, `/run` (plus `/run ahead` in a second window if there's a backlog) |
+| At your computer | `/run unblock` for sign-ins and CAPTCHAs; review filled forms and submit |
+| Once or twice a week | `/find` for new roles (it switches itself off while 30+ A-band jobs are waiting) |
+| Weekly | `/outreach` for one or two companies you've applied to; `/upgrade` to apply the fixes noted during the week |
+| After an interview invite | `/interview <company>` |
 
 ## 7. The commands in detail
 
 | Command | What it does | You get |
 |---|---|---|
-| `/find [track]` | Searches LinkedIn (read-only), the boards in `sources.md` and your target careers pages for new roles; skips anything already in the tracker | Up to ~15 new rows in `applications/tracker.md` |
-| `/evaluate <link>` | Scores fit out of 100 against your criteria and CV | `fit.md`; blank argument = a report on the whole search |
-| `/draft <link>` | Ad → CV pick → form read → research → answers (+ cover letter) → reviewer score, one revision at most | `questions.md`, `answers.md`, `review.md` |
-| `/apply <link>` | Final checks → fills the form → you review once → submit question | A filled tab waiting for your click |
-| `/run` | Does the above for the queue with background agents; queues everything that needs you | Jobs moved along, inbox items |
+| `/run` | The orchestrator (section 6): drafts, reviews and fills the queue with background agents; queues everything that needs you | Jobs moved along, inbox items |
+| `/run ahead [ids]` | A second chat working further down the queue in parallel | More throughput |
 | `/run prep` | Next 4 queued jobs, drafts only | Drafts to read |
 | `/run lite <links>` | Lighter route for B-band jobs | Shorter drafts |
 | `/run unblock` | Opens each blocked page and waits for you to clear it | Jobs unblocked |
-| `/run ahead` | A second chat working further down the queue in parallel | More throughput |
+| `/find [track]` | Searches LinkedIn (read-only), the boards in `sources.md` and your target careers pages for new roles; skips anything already tracked | Up to ~15 new rows in `applications/tracker.md` |
+| `/evaluate <link>` | Scores fit out of 100 against your criteria and CV | `fit.md`; blank = a report on the whole search |
+| `/draft <link>` | Ad → CV pick → form read → research → answers (+ cover letter) → review, one revision at most | `questions.md`, `answers.md`, `review.md` |
+| `/apply <link>` | Final checks → fills the form → you review once → submit question | A filled tab waiting for your click |
 | `/outcome [company]` | Records a rejection, assessment or a LinkedIn Easy Apply you sent yourself; blank = checks Gmail | Tracker and spreadsheet updated |
-| `/interview <company>` | Interview prep: what you already told them, company brief, values, CV deep dive, questions to ask. Add `practice` for a mock, `debrief <notes>` afterwards | `prep.md`, `interview-<date>.md` |
+| `/interview <company>` | Prep: what you already told them, company brief, values, CV deep dive, questions to ask. Add `practice` for a mock, `debrief <notes>` afterwards | `prep.md`, `interview-<date>.md` |
 | `/outreach <company>` | Finds up to 3 people worth a short chat and drafts the messages; `discover` suggests firms with no posting | Drafts in `outreach.md`, people in `contacts.md` |
-| `/upgrade` | Works through `inbox/upgrade-inbox.md` (pipeline fixes), at most weekly, and only adopts a change if something else is removed | Proposed changes for your OK |
+| `/upgrade` | Works through `inbox/upgrade-inbox.md` (pipeline fixes), at most weekly; adopts a change only if something else is removed | Proposed changes for your OK |
 
 ## 8. What Claude will and won't do
 
@@ -131,7 +165,7 @@ Once you trust the steps, let `/run` do most of the work.
 - Invent a fact. Everything traces to `answer-bank/` or your CV, or it's marked `[CHECK]` and asked.
 - Send an email or message. It can create Gmail drafts; you send them.
 
-**Without asking (and lists them at your review):** searching, scoring, drafting, filling routine form fields from `profile.md` and `facts.md`, obvious picks like a county dropdown.
+**Without asking (listed at your review):** searching, scoring, drafting, filling routine form fields from `profile.md` and `facts.md`, obvious picks like a county dropdown.
 
 **Asks first:** facts and declarations not on file, consents, which jobs to prep, anything involving an employer's AI policy (it quotes the policy to you), and every submit.
 
@@ -146,25 +180,25 @@ Once you trust the steps, let `/run` do most of the work.
 
 ## 10. Tips
 
-- **Feed the answer bank.** The single biggest quality lever. When you write a good answer yourself, paste it into `answer-bank/past-answers.md`.
+- **Feed the answer bank.** It's the biggest quality lever. When you write a good answer yourself, paste it into `answer-bank/past-answers.md`.
 - **Update `facts.md` first** whenever anything changes (a grade, a job ending). It overrides older answers.
-- **Keep the queue short.** Nothing new is drafted while 5+ drafts are waiting on you; review them and the pipeline flows again.
-- **Watch your usage.** Over 80% of the 5-hour limit, Claude runs one agent at a time; at 98% it saves everything and stops.
-- **Note mistakes.** When Claude gets something wrong, say so; it logs a one-line fix in `inbox/upgrade-inbox.md` for `/upgrade`.
-- **Test after changes.** If you edit a rule, skill or script, ask Claude to run it on a safe case (rule 19).
+- **Keep the queue moving.** Nothing new is drafted while 5+ drafts are waiting on you; review them and the pipeline flows again.
+- **Keep customising.** When Claude gets something wrong, say so; it logs a one-line fix in `inbox/upgrade-inbox.md` for `/upgrade`, or you can ask it to change the rule straight away.
+- **Test after changes.** After editing a rule, skill or script, ask Claude to run it on a safe case (rule 19).
 
 ## 11. Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| "Browser extension is not connected" | Restart Chrome and Claude Code, then `/chrome` → Reconnect |
+| `claude`, `git`, `node` or `python` "not recognised" | Close and reopen the terminal; on Windows reinstall Python with "Add to PATH" ticked |
+| "Browser extension is not connected" | Restart Chrome and Claude Code (`claude --chrome`), then `/chrome` → Reconnect |
 | Browser stops mid-form | A dialog or cookie banner may be in the way; dismiss it and tell Claude to continue |
-| "Submit guard could not run" | Node isn't installed or isn't on the PATH; install Node.js and restart Claude Code |
+| "Submit guard could not run" | Node isn't installed or isn't on the PATH; install Node.js LTS and restart Claude Code |
 | Agent not found | Start `claude` inside the `job-pipeline` folder |
 | A site wants an account (e.g. Workday) | Create it and sign in yourself, then tell Claude to continue |
-| Answers sound generic | Add stronger stories and past answers to `answer-bank/`; tell Claude which ones to use |
-| `git pull` conflict at session start | Claude stops and tells you; resolve it (or ask Claude to show both sides). It never discards either side |
-| `tracker.py` shows errors | Ask Claude to fix the rows it names; nothing else runs cleanly until it shows 0 errors |
+| Answers sound generic | Add stronger stories and past answers to `answer-bank/`; tell Claude which to use |
+| `git pull` conflict at session start | Claude stops and tells you; ask it to show both sides. It never discards either |
+| `tracker.py` shows errors | Ask Claude to fix the rows it names |
 
 ## 12. Glossary
 
