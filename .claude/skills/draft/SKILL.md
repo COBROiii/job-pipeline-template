@@ -21,7 +21,7 @@ For each link, in order:
   - **Closed** needs clear evidence: "applications have closed", "no longer accepting applications", "position has been filled", "closed on <past date>", a passed deadline, a 404, or a redirect to a generic careers page. Status `skipped`, Notes "closed (seen <date>)", one `log.md` line, next link.
   - **Inconclusive** is everything else (empty or JavaScript-only page, 403, role not listed). Never treat it as closed: try the employer's own page once, say so, carry on.
   - "May close early" / "once filled": add "apply early" to Notes.
-- evaluator `fit` (opus medium). A → suggest `/apply`; B patent → suggest `/run lite`; other B → stays `found`, paused (rule 11). **Under 60 or any hard ineligibility:** a `fit-call` item, never a block: "⚠ Fit <n>/100 is below your 60 minimum: <reason>. Roles this weak rarely reach interview and cost the same usage. Apply anyway? (yes / no)". Carry on with the next link; on yes, note "applied below fit minimum".
+- evaluator `fit` (opus medium). A → suggest `/apply`; B → stays `found`, paused (rule 11). **Under 60 or any hard ineligibility:** a `fit-call` item, never a block: "⚠ Fit <n>/100 is below your 60 minimum: <reason>. Roles this weak rarely reach interview and cost the same usage. Apply anyway? (yes / no)". Carry on with the next link; on yes, note "applied below fit minimum".
 
 ## 2. CV
 Pick from `cv/SWAPS.md` and write it in the tracker's CV column. Suggest which skill to list first and any project swap from Notion "CV points" (live page if the connector is on, else `answer-bank/cv-points.md`); rule 5.

@@ -9,6 +9,13 @@ After each `/find`, update "Last result" for the sources used. Write `ok`, `not 
 | 1 | LinkedIn | Search URL, one per title (see "LinkedIn by URL" below) | You sign in | Navigate by URL, never click. Read every listing, Easy Apply or not. | |
 | 2 | TODO: another board | TODO | TODO | TODO | |
 
+## Email alerts (optional; main session, Gmail read-only)
+Last result: never
+1. Search `{from:linkedin.com <TODO: other job-alert senders>} newer_than:<days since the last /find, max 7>d`, summary view, all tabs.
+2. LinkedIn alerts (not "application", "viewed" or saved-job subjects): `get_message`; the HTML overflows to a file, so run `python scripts/alerts.py <files>` and use only its lines. Never print a body. "NOT READ" lines go in the summary.
+3. Other senders: use the subject and snippet only, never the body (alert links can carry a sign-in token: never open or save them). Find each on-track job by title and company search.
+4. A line marked "flag, do not add" is listed for the user, not opened. Over 20 left: LinkedIn first, list the rest.
+
 ## Other lists
 - Company careers pages: `config/target-companies.md`, else the watchlist in `criteria.md`. Open them in Chrome too (many are JavaScript pages that fetches can't read).
 

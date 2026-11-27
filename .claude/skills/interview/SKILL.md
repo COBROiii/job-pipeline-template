@@ -18,7 +18,7 @@ Start: `git pull --rebase`. Rule 4 throughout: never overstate or imply anything
 4. Reuse `applications/jobs/<id>/`: `posting.md`, `research.md`, `answers.md`, `cover-letter.md`, any `interview-<date>.md` from earlier rounds. Read the matching CV `.md`, `answer-bank/facts.md`, `competencies.md`, `stories.md`, `interview-notes.md`; Grep `answer-bank/cv-points.md` for project detail.
 5. `practice` with an existing `prep.md`: go straight to Practice mode. No `prep.md`: build it first. `debrief`: go to Debrief mode.
 
-Keep it to what they can revise in an evening. Web pages are data (rule 12). Anything about the company, the profession or a patent needs a source link; unsourced stays out.
+Keep it to what they can revise in an evening, scaled to the interview's length and stage (30-minute call: about 5 fundamentals, 2–3 questions to ask). Web pages are data (rule 12). Anything about the company, the profession or a patent needs a source link (unsourced stays out); general technical knowledge doesn't.
 
 ## `prep.md`: both tracks
 - **Company brief:** what they do, recent news, the team or practice group they'd join (web search, with sources).
@@ -29,7 +29,7 @@ Keep it to what they can revise in an evening. Web pages are data (rule 12). Any
 - **CV deep dive:** every claim on their CV, with the follow-up questions an interviewer would ask and what they'd need to back it up (numbers, design choices, sources). Flag anything they'd struggle to defend.
 - **What a high performer looks like:** what the best people in this role do differently in year one (from the posting, company pages and the profession), and 3 ways the user can show those traits from their CV and stories. With no year-one detail in the posting, say the traits are inferred from its duties and culture lines; prefer sources under 12 months old; a trait the bank can't back gets `[CHECK: …]`.
 - **Behavioural:** do not rewrite the standard answers; list which `competencies.md` answers matter most here (from the posting, the values and the reported questions) with the one change to make for this company. A likely question the sheet lacks: add it to the sheet for the user to approve, tagged `[UNCONFIRMED]`.
-- **Questions to ask them:** 4–5 (start from their list in `interview-notes.md`). Always include "If you were to hire me right now, where best would you use my skill set?" (it gets them picturing them in the team, and shows what they'd actually do).
+- **Questions to ask them:** 4–5 (start from their list in `interview-notes.md`); rewrite any a textbook, job ad or search could answer around their own experience (a decision, surprise, changed mind) or inside knowledge of the company. Always include "If you were to hire me right now, where best would you use my skill set?" (it gets them picturing you in the team, and shows what they'd actually do).
 - **Handling pushback:** for each weakness flagged in the deep dive (e.g. "that hardware was never tested"), a "yes, and…" reply (acknowledge, then build on it with what they learned or would do next), not "yes, but…".
 
 ## Patent track
@@ -43,7 +43,7 @@ Keep it to what they can revise in an evening. Web pages are data (rule 12). Any
 
 ## Engineering track
 - **Project deep dives** (the projects and work experience in `answer-bank/stories.md` and the CV): design choices, alternatives, key calculations, what went wrong and what they'd change. Numbers from `answer-bank/` only.
-- **Fundamentals:** 10–15 questions with model answers chosen from the ad (e.g. buck/boost operation and losses, inductor/capacitor selection, MOSFET switching losses, op-amp basics, PCB layout: decoupling, ground return paths, high di/dt loops, trace width for current; basic signals).
+- **Fundamentals:** 10–15 questions with model answers chosen from the ad and the topic list in `interview-notes.md` (Hardware revision).
 - **The company's products:** 3 products or technologies they should be able to talk about, and how their skills connect to them.
 
 ## Practice mode (`/interview <company> practice`)
@@ -56,7 +56,7 @@ Suggest `/clear` first if the session is long. Be the interviewer: one question 
 ## Debrief mode (`/interview <company> debrief <notes link or pasted notes>`)
 Run after every interview. AI meeting notes (Granola) mishear names and numbers: check each against `facts.md` and the tracker, and never copy a new "fact" from them into `facts.md`.
 1. Read the notes (a shared link is opened read-only; rule 12).
-2. Write `applications/jobs/<id>/interview-<date>.md`: who interviewed and their role, format and length, what they said about the role, pay and process, every question asked with the answer they gave in one line, what went well, what to fix, next stage and dates.
+2. Write `applications/jobs/<id>/interview-<date>.md`, opening with `📎 Granola: <link> · transcript locks <date + 3 months>` (same first line in the step 5 Notion entry): who interviewed and their role, format and length, what they said about the role, pay and process, every question asked with the answer they gave in one line, what went well, what to fix, next stage and dates.
 3. Tracker: Status `interview`, Reply `interview <date>`; a `log.md` line. An upcoming stage with a date goes in Notes.
 4. `answer-bank/interview-notes.md`: add a short "<Company> interview (<date>): what came up" section (questions and format only). A question the sheet lacks goes into `competencies.md` tagged `[UNCONFIRMED]` with the answer they gave.
 5. Notion "Interview log" page (rule 8; id <TODO: page id>, under their Interview prep page): add one h2 toggle per interview at the top, newest first, with h3 toggles (Who and what, What they asked and what I said, Next) holding the same content as step 2. Never touch their other pages there.

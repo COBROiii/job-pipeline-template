@@ -8,7 +8,8 @@ if [ -n "$(git log --oneline @{u}..HEAD 2>/dev/null)" ]; then
   if ! git push -q 2>/dev/null; then
     # Remote moved on: rebase onto it and retry; on conflict, back out and leave
     # the commits local for the next session's pull to surface.
-    if git pull --rebase --autostash -q 2>/dev/null; then
+    # Never autostash another chat's uncommitted files: with a dirty tree, leave the commits local.
+    if [ -z "$(git status --porcelain 2>/dev/null)" ] && git pull --rebase -q 2>/dev/null; then
       git push -q 2>/dev/null
     else
       git rebase --abort >/dev/null 2>&1

@@ -1,6 +1,6 @@
 # Job application pipeline
 
-A job application assistant that runs inside Claude Code. Give it a job link and it reads the ad, scores your fit, drafts answers in your own voice, has a reviewer check them and fills the form in Chrome. It never presses Submit until you say yes. This file is the map; the rules are in `CLAUDE.md`; each command's steps are in `.claude/skills/<command>/SKILL.md`.
+A job application assistant that runs inside Claude Code. Give it a job link and it reads the ad, scores your fit, drafts answers in your own voice, has a reviewer check them and fills the form in Chrome. It never presses Submit until you say yes. **New here? Start with [USER_GUIDE.md](USER_GUIDE.md)** (setup, your first application, the daily routine). This file is the map; the rules are in `CLAUDE.md`; each command's steps are in `.claude/skills/<command>/SKILL.md`.
 
 ## Commands
 ```
@@ -8,13 +8,14 @@ A job application assistant that runs inside Claude Code. Give it a job link and
                      in inbox/waiting-on-user.md (reply by number), carries on with jobs that don't
  /run prep           next 4 queue jobs, drafts only        /run lite <links>   B-band route (see rule 11)
  /run unblock        clears the inbox one item at a time, at the PC
+ /run ahead          a second chat working further down the queue in parallel (run/ahead.md)
  /find [category]    job-seeker ──► applications/tracker.md (15 new roles; off while 30+ A-band jobs wait)
  /evaluate <link>    fit score /100 ──► jobs/<id>/fit.md   (blank: search-wide report)
  /draft <link>       ad + fit ► CV pick ► form-reader ► answer-optimiser ► chair review (one revision at most)
  /apply <link>       picks up the draft ► fills the form ► you review it once ► "Submit <Company> now?"
  /interview <co>     interview prep ──► jobs/<id>/prep.md (add `practice` for a mock, `debrief <notes link>` after one)
  /outcome [co]       records a rejection or assessment (blank: finds them in Gmail)
- /outreach <co>      finds 2–3 people and drafts messages you send ──► contacts.md
+ /outreach <co>      finds up to 3 people and drafts messages you send ──► contacts.md
  /outreach discover   lists mid-size firms with no posting, you pick, then the same people-finding
  /upgrade            works through inbox/upgrade-inbox.md (one run a week; every adoption removes something)
 ```
@@ -32,7 +33,8 @@ Side exits: `waiting` (needs you; Notes start `waiting: #<n>`, the open inbox it
 ## Day to day
 - **Session start:** Claude lists what is waiting on you, grouped by what you must do (all sign-ins together, all reviews together).
 - **The inbox** `inbox/waiting-on-user.md` holds everything waiting on you, numbered, tagged `[phone]` (answer in a line) or `[parsec]` (needs the screen). Reply `3: yes, 5: use the first example`. `/run unblock` reopens each blocked page.
-- **The queue:** `python scripts/tracker.py queue` (closest deadlines first, then best-fit engineering, patent, the rest). `python scripts/tracker.py` shows counts, limits, deadlines, replies by fit band and errors.
+- **The queue:** `python scripts/tracker.py queue` (your order from rule 11, e.g. closest deadlines first, then best fit). `python scripts/tracker.py` shows counts, limits, deadlines, replies by fit band and errors.
+- **Answer check:** `python scripts/check_answers.py <id>` (or a folder path): counts against limits, leftover `[CHECK`/`[UNCONFIRMED]`, stale claims (the `STALE` list in the script), blank required questions, other companies' names. Runs before evaluator `final`.
 - **Submitting:** agents fill to the last page; after your yes to "Submit <Company> — <Role> now?" Claude points you to the filled tab and you click Submit yourself. A hook (`.claude/hooks/submit-guard.next.js`, needs Node) blocks every submit-like click by Claude; test it with `node .claude/hooks/test/submit-guard.next.test.js`.
 - **Git:** sessions pull at the start; each command commits only its own files and pushes. Nothing is committed automatically at session end.
 - `/clear` when Claude suggests it. Update `answer-bank/facts.md` first when anything changes; it overrides older answers.

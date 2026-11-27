@@ -27,7 +27,7 @@ If `scripts/tracker.py` says new drafting is paused (rule 10), do only steps 1�
 1. **Jobs the user has just answered:** resume the exact step (form-reader resume, answer-optimiser revise, form-filler fill).
 2. **Work in progress:** `scouted` without `answers.md`; `drafted` not yet filled; `ready` with their review answered.
 3. **New A-band jobs** from the queue: the Per job steps.
-4. **B-band:** new drafting is paused except patent (rule 11); finish B jobs already past `found` (patent B via lite, `lite.md`).
+4. **B-band:** new drafting is paused (rule 11); finish B jobs already past `found`.
 5. **`/find`** (job-seeker, sonnet medium) only when no queued job needs work and the script allows it.
 Not part of `/run`: `/evaluate` report, `/outreach`, `/outcome`, `/interview`. Budget per rule 10.
 
@@ -38,7 +38,7 @@ Not part of `/run`: `/evaluate` report, `/outreach`, `/outcome`, `/interview`. B
 | Posting + form | chrome | form-reader (haiku) | sign-in, CAPTCHA, guarded Apply button → `login`/`captcha`; `ASK USER` fields → `fact` |
 | Answers (+ cover letter, rule 7) | desk | answer-optimiser (A-band opus medium; B-band sonnet high) | `[CHECK]` → `fact` |
 | Review | desk | evaluator `chair` (opus medium); one revision (answer-optimiser, opus medium) only on a hard fail or `revise`, then `chair` again | — |
-| Final check | desk | evaluator `final` (sonnet medium) | not `clear` → `fact` |
+| Final check | desk | `scripts/check_answers.py <id>`, then evaluator `final` (sonnet medium) with its output | not `clear` → `fact` |
 | Fill | chrome | form-filler `fill` (sonnet medium) to the pre-submit stop; status `ready` | unknown question or blocker → item |
 | The user reviews | — | one `review` item: the form URL, links to answers.md / cover-letter.md, chair verdict and score, assumptions made (rule 6), "make the FlowCV PDF? (yes / no)" if a letter exists | always. Edits → answer-optimiser revise, then `fill` again |
 | FlowCV PDF | chrome | form-filler `flowcv` (sonnet medium) on their yes for this job; you move the PDF from Downloads to the job folder as `Your_Name_Cover_Letter.pdf` (rule 7), then `fill` to upload it | FlowCV login |
@@ -49,10 +49,10 @@ Not part of `/run`: `/evaluate` report, `/outreach`, `/outcome`, `/interview`. B
 A blocked page's item stores its URL and the one thing to do (rule 14); `/run unblock` reopens it. LinkedIn Easy Apply jobs stop after the final check: one `review` item with the top-choice message, saying "Easy Apply is yours to submit" (rule 3).
 
 ## Adding to the inbox (rule 14)
-Grep `answer-bank/facts.md` and `config/profile.md` first; if the fact is there, use it. If an open item asks the same thing (same fact, same sign-in site), add this job to its `unblocks:`. Else add an item with the id from `python scripts/tracker.py next-id` and commit the inbox at once. One job never stops the run.
+Grep `answer-bank/` (facts, cv-points, stories, past-answers), `config/profile.md` and the Notion "CV points" page (if connected) first; if the fact is there, use it. Ask only what is truly missing, quoting what you found ("Your bank has X; does Y also hold?"). If an open item asks the same thing (same fact, same sign-in site), add this job to its `unblocks:`. Else add an item with the id from `python scripts/tracker.py next-id` and commit the inbox at once. One job never stops the run.
 
 ## Asking (the batch)
-Post open items as one numbered list grouped by job, P0 first (a job closing within 72 hours; also `PushNotification` at 72h and 24h, from the script's PUSH flags), then P1. One short line per item with its `[phone]`/`[parsec]` tag, answerable in one line ("`3: yes, 5: use the first example`"). Post it at the start, when a new P1 item appears and at the end, never one question at a time. With each new batch, `PushNotification` (under 200 characters: "Jobs: n need you: #a Company, #b Company").
+Post open items as one numbered list grouped by job, P0 first (a job closing within 72 hours; also `PushNotification` at 72h and 24h, from the script's PUSH flags), then P1. One short line per item with its `[phone]`/`[parsec]` tag, in plain words (no codes like "fit-call", "dup", "speculative"): whether the posting is open, what each option means, your recommendation; decisions also via AskUserQuestion, not only as an inbox line. Answerable in one line ("`3: yes, 5: use the second example`"). Post it at the start, when a new P1 item appears and at the end, never one question at a time. With each new batch, `PushNotification` (under 200 characters: "Jobs: n need you: #a Company, #b Company").
 Submit items appear as "#n: ready to submit, asked separately". After the rule-17 check, ask the submit question per rule 1. On their yes, point them to the filled form's tab (never navigate or reload it); no agent clicks Submit. When they say it's sent, run `/apply` step 8.
 
 ## Answers
@@ -83,3 +83,4 @@ The next 4 queue jobs that need nothing from the user, through the final check o
 ## Other modes (read the file only when that mode runs)
 - Unblock (`/run unblock`): [unblock.md](unblock.md)
 - Lite (`/run lite <links>`): [lite.md](lite.md)
+- Ahead (`/run ahead`, a second chat in parallel): [ahead.md](ahead.md). While one runs, the main chat reads it too and follows its Claims, Git, Shared limits, Locks, Chrome and User sections.

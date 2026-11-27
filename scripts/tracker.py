@@ -3,7 +3,7 @@
 python scripts/tracker.py            counts, limits, deadlines, errors
 python scripts/tracker.py queue [n|all]  the one work queue, in rule order (default top 15)
 python scripts/tracker.py known      id | company | role | link for every row (dedup list for /find)
-python scripts/tracker.py check "<company>" "<role>" [link]
+python scripts/tracker.py check "<company>" "<role>" [link] [location]
                                      is this job already a row? exit 1 if it looks like a duplicate
 python scripts/tracker.py next-id    the next free inbox id (highest id in the inbox + 1)
 Exit code 1 when it finds consistency errors.
@@ -75,45 +75,100 @@ def first_seen():
 def norm_company(c):
     c = re.sub(r'\(.*?\)', ' ', c.lower())
     c = re.sub(r'\b(ltd|limited|llp|plc|inc|uk|group|the|and)\b', ' ', c)
-    return re.sub(r'[^a-z0-9]', '', c)
+    return re.findall(r'[a-z0-9]+', c)
+
+
+def same_company(a, b):
+    """One name's words start the other's: 'Acme Global' is 'Acme'; 'Arm' is not 'Armature'."""
+    a, b = norm_company(a), norm_company(b)
+    n = min(len(a), len(b))
+    return n > 0 and a[:n] == b[:n]
+
+
+def job_ids(r):
+    """LinkedIn job ids in the link and Source columns."""
+    return set(re.findall(r'(?:/jobs/view/(?:[^\s/?]*-)?|currentJobId=|LinkedIn )(\d{8,})', f"{r['link']} {r.get('source', '')}"))
 
 
 def role_words(t):
-    t = re.sub(r'\b20\d\d(/\d\d)?\b', ' ', t.lower())
+    t = re.sub(r'\bprinted circuit boards?\b', 'pcb', t.lower())
+    t = re.sub(r'\b20\d\d(/\d\d)?\b', ' ', t)
     return set(re.findall(r'[a-z0-9]+', t)) - {'uk', 'start', 'intake', 'programme', 'program', 'scheme',
                                                'autumn', 'september', 'sept', 'and', 'the', 'a', 'in', 'of'}
 
 
-def same_job(a, b):
-    """Likely the same posting: same link, or same company and near-identical role words."""
+def bare_role(t):
+    """The title without its qualifier: '(Edinburgh / Newcastle)', ' - New Grad (2027)'."""
+    return re.split(r'\s+[-–—]\s+', re.sub(r'\(.*?\)', ' ', t).strip())[0]
+
+
+def same_job(a, b, loose=False):
+    """Likely the same posting: same link or LinkedIn id, or same company and near-identical role words.
+    loose (check only): a short new title (a) also matches a tracked one (b) that only adds a qualifier."""
     la, lb = a['link'].rstrip('/'), b['link'].rstrip('/')
     if la.startswith('http') and la == lb:
         return True
-    if norm_company(a['company']) != norm_company(b['company']):
+    if job_ids(a) & job_ids(b):
+        return True
+    if not same_company(a['company'], b['company']):
         return False
     wa, wb = role_words(a['role']), role_words(b['role'])
+    if loose:
+        ba, bb = role_words(bare_role(a['role'])), role_words(bare_role(b['role']))
+        if ba and wa == ba == bb:
+            return True
     return bool(wa | wb) and len(wa & wb) / len(wa | wb) >= DUP_RATIO
 
 
+# words that do not identify a company or a town
+COMMON = set('limited group company engineering systems technology technologies solutions recruitment recruiter '
+             'consulting consultants electronics university global power energy international services design '
+             'intelligence communications'.split())
+PLACES = set('united kingdom england scotland wales remote various multiple hybrid site unknown unverified nationwide '
+             'days near also office greater north south east west'.split())
+BOARD = re.compile(r'targetjobs|gradcracker|bright network|milkround|prospects|ratemyplacement|totaljobs|\breed\b', re.I)
+
+
+def name_words(s, drop):
+    return set(re.findall(r'[a-z0-9]{4,}', s.lower())) - drop
+
+
+def maybe_same(a, b):
+    """check only, to read before adding: same bare title, and a shared company-name word that is not the place
+    (brackets included: 'XYZ Ltd (A Acme Company)'), or a job board as the poster ('targetjobs UK') in the same town."""
+    role = role_words(bare_role(a['role']))
+    if not role or role != role_words(bare_role(b['role'])):
+        return False
+    la, lb = name_words(a['location'], PLACES), name_words(b['location'], PLACES)
+    name = name_words(a['company'], COMMON) & name_words(b['company'], COMMON) - la - lb
+    return bool(name or BOARD.search(a['company']) and la & lb)
+
+
+def other_town(a, b):
+    """Both towns are known and differ, and no shared link or LinkedIn id: maybe a second opening."""
+    la, lb = name_words(a['location'], PLACES), name_words(b['location'], PLACES)
+    link = a['link'].startswith('http') and a['link'].rstrip('/') == b['link'].rstrip('/')
+    return bool(la and lb) and not la & lb and not link and not job_ids(a) & job_ids(b)
+
+
 def queue(active, limit):
-    """The one work queue: closest deadlines (engineering and patent together), then highest-fit
-    engineering, then patent, then the rest. Unscored and expired rows are left out."""
+    """The one work queue: closest engineering deadlines, then highest-fit engineering, then the
+    rest. Unscored and expired rows are left out."""
     todo = [r for r in active if r['status'] in ('found', 'scouted', 'drafted', 'ready') and fit(r) is not None
             and not (deadline(r) and deadline(r) < TODAY)]
     # Rule 11: B-band new drafting is paused; B rows already past 'found' are finished.
-    patent_b = lambda r: r['track'] == 'patent' and 60 <= fit(r) and not re.search(r'\bC\b', r['fit'])  # patent exempt 
-    paused = [r for r in todo if r['status'] == 'found' and fit(r) < A_BAND and not patent_b(r)]
+    paused = [r for r in todo if r['status'] == 'found' and fit(r) < A_BAND]
     todo = [r for r in todo if r not in paused]
-    core = ENGINEERING | {'patent'}
+    core = ENGINEERING
     soon = lambda r: r['track'] in core and deadline(r) and deadline(r) <= TODAY + dt.timedelta(days=14)
     def key(r):
         if soon(r):
             return (0, deadline(r).toordinal(), -fit(r))
-        band = 1 if r['track'] in ENGINEERING else 2 if r['track'] == 'patent' else 3
+        band = 1 if r['track'] in ENGINEERING else 3
         return (band, -fit(r), (deadline(r) or dt.date.max).toordinal())
     todo.sort(key=key)
     step = {'found': 'draft', 'scouted': 'draft answers', 'drafted': 'fill the form', 'ready': 'their review, then the submit question'}
-    names = {0: 'Closing within 14 days', 1: 'Engineering by fit', 2: 'Patent by fit', 3: 'The rest by fit'}
+    names = {0: 'Closing within 14 days', 1: 'Engineering by fit', 3: 'The rest by fit'}
     last = None
     for r in todo[:limit]:
         if key(r)[0] != last:
@@ -222,7 +277,7 @@ def inbox(errors):
     errors += [f"inbox id #{n} is used twice (renumber the newer one; new ids come from 'tracker.py next-id')"
                for n, c in collections.Counter(inbox_ids()).items() if c > 1 and n in live]
     errors += [f"inbox item over 7 days not asked: {n}" for n in old
-               if not re.search(re.escape(n) + r' .*(asked-drop|kept by the user)', t)]
+               if not re.search(re.escape(n) + r' .*(asked-drop|kept by user)', t)]
 
 
 def main():
@@ -241,17 +296,26 @@ def main():
         return 0
     if sys.argv[1:2] == ['check']:
         if len(sys.argv) < 4:
-            print('usage: tracker.py check "<company>" "<role>" [link]')
+            print('usage: tracker.py check "<company>" "<role>" [link] [location]')
             return 2
-        new = {'company': sys.argv[2], 'role': sys.argv[3], 'link': sys.argv[4] if len(sys.argv) > 4 else ''}
-        hits = [r for r in every if same_job(new, r)]
+        new = {'company': sys.argv[2], 'role': sys.argv[3], 'link': sys.argv[4] if len(sys.argv) > 4 else '',
+               'location': sys.argv[5] if len(sys.argv) > 5 else ''}
+        hits = [r for r in every if same_job(new, r, loose=True) and not other_town(new, r)]
+        maybe = [r for r in every if r not in hits and (same_job(new, r, loose=True) or maybe_same(new, r))]
         for r in hits:
             print(f"DUPLICATE of {r['id']} [{r['status']}] | {r['company']} | {r['role'][:60]}")
             if r['status'] == 'skipped':
                 print(f"  STOP: your earlier skip stands; do not add or queue anything. Reason: {r['notes'][:160]}")
-        if not hits:
-            print('no match: safe to add')
-        return 1 if hits else 0
+        for r in maybe:
+            print(f"POSSIBLE DUPLICATE of {r['id']} [{r['status']}] | {r['company']} | {r['location'][:30]}: read both before adding")
+            if r['status'] == 'skipped':
+                print(f"  STOP if it is the same job: your earlier skip stands. Reason: {r['notes'][:160]}")
+        if not hits and not maybe:
+            print('no match')
+        for r in every:
+            if r not in hits + maybe and same_company(new['company'], r['company']):
+                print(f"  also at this company: {r['id']} [{r['status']}] | {r['role'][:60]}")
+        return 1 if hits or maybe else 0
     errors = []
 
     st = collections.Counter(r['status'] for r in every)

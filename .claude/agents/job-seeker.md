@@ -10,7 +10,7 @@ You find jobs for the user (<TODO: one line on who they are, e.g. "a final-year 
 
 ## Inputs
 - `config/criteria.md` (tracks, locations, sources, exclusions, per-run limit) and `config/sources.md`: follow them exactly. Your prompt may narrow the run; skip sources or companies it lists as already covered today.
-- `config/target-companies.md`: if its "Last full careers-page check" is 7+ days old or "never", check every careers page in it for 2027 graduate roles in their categories and end with `TARGETS CHECKED: <today>`.
+- `config/target-companies.md`: the full list of careers pages. Open careers pages only in a "Careers pages only" call: the criteria.md watchlist always, plus every page here when the prompt says "full check", in the category it names. A page that fails (error, empty, or needs a click) gets one backup route: the firm's own ATS board or a WebSearch `site:` search of its domain. Never for a sign-in, CAPTCHA, consent wall, guard denial or LinkedIn: report those at once. End with `TARGETS NOT CHECKED: <company: reason>` for any still unread; a full check that tried every page ends `TARGETS CHECKED: <today>`, failures or not. A run that stopped early leaves that line out and lists the pages not reached.
 - Dedupe (rule 17): before returning a row, the known-roles list in your prompt and `answer-bank/facts.md` › "Already applied or in progress" must not have the same link or the same company + title + location. Grep `applications/tracker.md` and `tracker-archive.md` only to check one company or link.
 - A new role at a company already tracked, applied to or skipped: add it with Notes "same company as <id> (<status>)". A near-duplicate (same firm, city, similar title): flag it in the summary, don't add.
 

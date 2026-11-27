@@ -21,7 +21,7 @@ Every cover letter for the main track follows these six parts, in this order:
 5. **Parts of the job description, targeted.** Name what the posting asks for in its own words and show in a sentence each where the user has done it, pointing back to the stories above. It can be a short paragraph of its own or sentences worked into parts 2–4. Either way, every key requirement in the posting must be answered somewhere.
 6. **Thank you and sign-off, as normal.** "Thank you for your time and consideration." then "Kind regards," and the user's name. Emails end there: no phone number or LinkedIn URL in the sign-off or in application emails (it is on the CV).
 
-**Length:** about 500–600 words fits one page. Check the downloaded PDF is one page.
+**Length:** body (greeting to sign-off) at most ~575 words, or the FlowCV PDF spills its last line onto page 2; `check_answers.py` warns above 575. Check the downloaded PDF is one page. The PDF (name per rule 7, no job-specific suffix because recruiters see it) is saved in `applications/jobs/<id>/`.
 
 Letters for other tracks (e.g. a non-technical fallback) keep the same story principles below but don't reuse the best-model paragraphs; start from the closest letter in `cover-letters.md`.
 

@@ -2,7 +2,7 @@
 const assert = require('assert');
 const { execFileSync } = require('child_process');
 const path = require('path');
-const { check } = require('../submit-guard.next');
+const { check, handle } = require('../submit-guard.next');
 
 const C = 'mcp__claude-in-chrome__computer';
 const click = summary => ({ tool_name: C, tool_input: { action: 'left_click', ref: 'ref_3', action_summary: summary } });
@@ -128,5 +128,72 @@ assert(check(click('Clicks Easy Apply after rejecting cookies')), 'Easy Apply st
 assert(check(click('Clicks Submit application, cookies declined')), 'submit stopped with cookie words');
 assert(check({ tool_name: JS, tool_input: { text: 'document.querySelector("button[type=submit]").click()' } }), 'JS submit click denied');
 assert(check({ tool_name: JS, tool_input: { text: 'form.requestSubmit()' } }), 'requestSubmit denied');
+
+// 2026-11-24 dossier (candidats.io, Workday, SuccessFactors and other portals): page advances
+// and Workday/SuccessFactors entry buttons pass; true submits still stop.
+for (const w of [
+  'Clicks Save & Continue', 'Saves this page and continues to the next step of the application',
+  'Clicks Save and Continue to complete step 1', 'Apply now to open the application form',
+  'Clicks Next to finish the application section', "Clicks 'Save & Continue' to go to page 2",
+  "Clicks 'Save and Continue' on step 2 of the Workday form", 'Clicks Save and next on the Personal info page',
+  'Clicks Proceed to the Equal opportunities section', 'Clicks Continue on the Supporting questions page',
+  'Clicks Next step', 'Clicks Save & Continue on the apply form',
+  'Clicks Apply Manually', "Clicks 'Use my last application'", 'Clicks Autofill with Resume',
+  'Clicks Start application', 'Clicks Apply with my Indeed profile', 'Clicks Apply now',
+  'Clicks Apply to open the application form', 'Clicks the Search button to submit the job search',
+  'Clicks next page of the search results',
+]) assert(!check(click(w)), 'dossier passes: ' + w);
+assert(!check({ tool_name: 'mcp__claude-in-chrome__find', tool_input: { query: 'Submit' } }), 'find passes');
+for (const w of [
+  'Clicks Submit on the review page', 'Clicks Apply', 'Send application', 'Clicks Send application',
+  'Clicks Save & Continue to submit this page', 'Clicks Continue on the final review page',
+  'Clicks Next to submit the application', 'Clicks Continue to send the application',
+  'Clicks Next on the Easy Apply form', 'Clicks Next to apply', 'Clicks Apply Manually on the final page',
+  'Clicks Start application and submit it', 'Clicks Proceed to place order',
+]) assert(check(click(w)), 'still stops: ' + w);
+
+// Missing action_summary: still denied, but the message asks for one retry with the label
+const BATCH = 'mcp__claude-in-chrome__browser_batch';
+const noSum = { hook_event_name: 'PreToolUse', tool_name: BATCH, tool_input: { actions: [
+  { name: 'computer', input: { action: 'left_click', ref: 'ref_7' } }] } };
+assert(denied(run(noSum)) && /retry once/.test(run(noSum)), 'no summary: deny with retry-once message');
+assert(/retry once/.test(run({ hook_event_name: 'PreToolUse', tool_name: C, tool_input: { action: 'left_click', coordinate: [5, 5], action_summary: '  ' } })), 'blank summary counts as missing');
+const mixed = { hook_event_name: 'PreToolUse', tool_name: BATCH, tool_input: { actions: [
+  { name: 'computer', input: { action: 'left_click', ref: 'ref_7' } },
+  { name: 'computer', input: { action: 'left_click', ref: 'ref_9', action_summary: 'Clicks Submit application' } }] } };
+assert(denied(run(mixed)) && !/retry once/.test(run(mixed)) && /Do not retry/.test(run(mixed)), 'a submit in the batch outranks a missing summary');
+assert(/Do not retry/.test(run({ hook_event_name: 'PreToolUse', ...click('Clicks Submit on the review page') })), 'true submit: no retry');
+
+// Independent review 2026-11-24: advance words must not outrank submit wording; ON_FINAL wider; odd input fails closed
+for (const w of [
+  'Clicks Proceed to send', 'Clicks Continue to send your application', 'Clicks Continue, which sends it to the employer',
+  'Clicks Continue — this sends everything', 'Clicks Proceed and sends my answers', 'Clicks Continue after declaration to send',
+  'Clicks Continue to finish the application', 'Clicks Next to finish my application', 'Clicks Continue to complete the application',
+  'Clicks Continue - completes the application', 'Clicks Proceed to complete application', 'Clicks Continue to complete submission',
+  'Clicks Continue to confirm the application',
+  'Clicks Next on the last step', 'Clicks Continue on the summary page', 'Clicks Continue on review', 'Clicks Continue on the Review tab',
+  "Clicks Continue on the 'Review' page", 'Clicks Next on step 5 of 5 (Review)', 'Clicks Continue on the review screen',
+  'Clicks Continue on the confirmation page', 'Clicks Next on the Review your application page', 'Clicks Continue on final review',
+  'Clicks Proceed on the Confirm details step', 'Clicks Apply with LinkedIn profile',
+]) assert(check(click(w)), 'review bypass stops: ' + w);
+for (const w of [
+  'Clicks Continue to the final review page', 'Clicks Continue to the review page', 'Clicks Next to finish the application section',
+  'Clicks Next on step 2 of 5', 'Clicks Next to confirm the country selection', 'Clicks Continue', 'Clicks Save and Next',
+  'Clicks Proceed to the application form', 'Clicks Start my application',
+]) assert(!check(click(w)), 'review: still passes: ' + w);
+for (const ev of [
+  { tool_name: C, tool_input: { action: 'left_click', ref: 'r', action_summary: 7 } },
+  { tool_name: BATCH, tool_input: { actions: [null] } },
+  { tool_name: BATCH, tool_input: { actions: [{ name: 'computer', input: null }] } },
+  { tool_name: BATCH, tool_input: { actions: { name: 'computer' } } },
+  { tool_name: BATCH, tool_input: { actions: [{ name: 'browser_batch', input: { actions: [] } }] } },
+  { tool_name: JS, tool_input: { text: { a: 1 } } },
+]) { let out; try { out = handle({ hook_event_name: 'PreToolUse', ...ev }); } catch (e) { out = 'threw'; }
+  assert(out === 'threw' || out === '' || denied(out), 'odd input handled: ' + JSON.stringify(ev.tool_input)); }
+for (const ev of [{ tool_name: BATCH, tool_input: { actions: [null] } }, { tool_name: BATCH, tool_input: { actions: { name: 'computer' } } },
+  { tool_name: BATCH, tool_input: { actions: [{ name: 'browser_batch', input: { actions: [] } }] } }])
+  assert(check(ev), 'fails closed: ' + JSON.stringify(ev.tool_input));
+assert.strictEqual(run({ hook_event_name: 'PreToolUse', tool_name: C, tool_input: { action: 'left_click', ref: 'r', action_summary: 7 } }), ''); // judged as "7": no crash
+assert.doesNotThrow(() => run({ hook_event_name: 'PreToolUse', tool_name: BATCH, tool_input: { actions: [{ name: 'computer', input: null }] } }));
 
 console.log('submit-guard: all tests passed');
