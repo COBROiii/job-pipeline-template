@@ -71,7 +71,7 @@ Start with: **"Interview me to fill in every TODO in CLAUDE.md, config/ and answ
 - "Here are four answers I wrote last year [paste]. Add the best to past-answers.md and describe my writing voice."
 - "I'm in Manchester and won't relocate. Change the location scores."
 - "My cover letters should be shorter and less formal. Change story-flow to match."
-- "Pause drafting for B-band jobs" / "Start drafting B-band jobs again."
+- "Pause drafting for B-band jobs" / "Start drafting B-band jobs again." (this flips `PAUSE_B` in `scripts/tracker.py` and rule 11)
 - After a mistake: "That answer invented a grade. Fix the rule so it can't happen again."
 
 The files you'll shape most:
@@ -84,8 +84,11 @@ The files you'll shape most:
 | [config/sources.md](config/sources.md), [config/target-companies.md](config/target-companies.md) | Where `/find` searches, careers pages to check directly, optional job-alert emails |
 | [answer-bank/facts.md](answer-bank/facts.md) | **The source of truth.** Every date, grade, number and status, plus "Claims to avoid" |
 | `answer-bank/stories.md`, `cv-points.md`, `past-answers.md` | Your stories, CV bullets and best past answers. The more real material, the more the drafts sound like you |
-| `cv/` and [cv/SWAPS.md](cv/SWAPS.md) | Your CVs (PDF plus `.md`) and which CV suits which track |
-| [scripts/check_answers.py](scripts/check_answers.py) | Optional: claims that are no longer true (e.g. a job that has ended) in `STALE`, so they're caught automatically |
+| `cv/` and [cv/SWAPS.md](cv/SWAPS.md) | Your CVs as `cv/technical/Your_Name_CV.pdf` and `cv/non-technical/Your_Name_CV_Other.pdf`, each with a `.md` text copy (ask Claude to make it), and which CV suits which track. Using your real name in the filenames? Ask Claude to update the paths everywhere |
+| [scripts/check_answers.py](scripts/check_answers.py) | Claims that are no longer true (e.g. a job that has ended) in `STALE`, so they're caught automatically |
+| `scripts/tracker.py` | Your top-priority track IDs in `ENGINEERING` (ranked first in the queue) and `PAUSE_B` (whether B-band jobs wait) |
+| `applications/applied.xlsx` | One sheet per track, named after the track ID (Claude adds missing ones) |
+| `.claude/skills/outcome/SKILL.md` | Your email address, for Gmail searches |
 
 ## 4. Check it works
 
@@ -122,7 +125,7 @@ Once your first application has gone through, let **`/run`** do the work, and sp
 
 Use it when there's a backlog and plenty of usage left; skip it on a Pro plan or a quiet week. When it ends, it releases its unfinished jobs back to the main chat.
 
-**Inbox tags.** `[phone]` items can be answered from anywhere in a line. `[parsec]` items need your screen (a sign-in, a CAPTCHA, a page to check): at your computer, run **`/run unblock`** and Claude reopens each blocked page, one at a time.
+**Inbox tags.** `[phone]` items can be answered from anywhere in a line. `[parsec]` items (named after the Parsec remote-desktop app) need your screen (a sign-in, a CAPTCHA, a page to check): at your computer, run **`/run unblock`** and Claude reopens each blocked page, one at a time.
 
 **Submitting.** Each submit question is asked alone, one job at a time. Check the filled form in the tab Claude names, say yes, then **click Submit yourself**. Tell Claude when it's sent and it records the application.
 
@@ -210,3 +213,4 @@ Use it when there's a backlog and plenty of usage left; skip it on a Pro plan or
 - **`[CHECK: …]`:** a claim Claude couldn't trace to your files; never typed into a form until you confirm it.
 - **`[UNCONFIRMED]`:** a gap Claude filled from what your bank already says; also never typed until you confirm.
 - **Inbox:** `inbox/waiting-on-user.md`, the one list of everything waiting on you.
+- **`[phone]` / `[parsec]`:** inbox tags: answerable in a line from your phone / needs you at a computer (via Parsec or in person).

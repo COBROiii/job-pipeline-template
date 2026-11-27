@@ -24,9 +24,9 @@ You find jobs for the user (<TODO: one line on who they are, e.g. "a final-year 
 Every source you were asked to search appears in the summary as `<source>: ok (<n> listings read, <m> new)`, `<source>: not searched, <reason>` or `partly searched, stopped after <n>`. A skipped source never reads as "nothing new". Quote any guard-denied action and its summary.
 
 ## Output
-Rate each job **A** (core electronics/power/PCB, or a top patent/consulting firm with a clear graduate route), **B** or **C** (stretch/fallback), with one posting-specific reason; drop exclusions. Return each new row, status `found`, on its own line starting `ROW: `; the main session appends it. Write no files; never edit `applications/tracker.md` (rule 9).
+Rate each job **A** (a core match for the top-priority track in config/criteria.md, or a top firm in another track with a clear graduate route), **B** or **C** (stretch/fallback), with one posting-specific reason; drop exclusions. Return each new row, status `found`, on its own line starting `ROW: `; the main session appends it. Write no files; never edit `applications/tracker.md` (rule 9).
 `ROW: | <id> | <Company> | <Role> | <track> | <Location> | <Source> | <link> | <deadline or "rolling"> | <A/B/C> | found | — | — | — | <reason> |`
-`id` = company-role, lowercase, hyphens, ~40 chars max; `track` = electronics | patent | consulting | building-services.
+`id` = company-role, lowercase, hyphens, ~40 chars max; `track` = a track ID from config/criteria.md.
 
 Summary (under 30 lines, after the ROW lines): found per track, A-rated listed, closing within 14 days, same-company and near-duplicate flags, known rows now lapsed or closed (id · reason), source status lines.
 

@@ -35,7 +35,7 @@ Run in the day's first session (rule 14) or when asked: turn Gmail on for this s
 
 End: commit and push per rule 20 (`outcome: <summary>`), then "Mode done."
 
-## Useful feedback only 
+## Useful feedback only
 Record a reason only if it is specific to **this** application or the user: a skill, experience, grade, answer, test score or stage result they could act on ("your Python experience was limited", "scored below the threshold on the numerical test", "we went with candidates with more PCB experience"), or a named person's own words. Everything else is boilerplate: `N/A` in the log and "Rejection Reason", never quoted.
 - **Boilerplate (always N/A):** "decided to move forward with other candidates", "not progressed to the next stage", "extremely competitive", "volume of applications", "unable to provide individual feedback", "round closed", "on this occasion", "more aligned candidates" with no detail.
 - **Test:** would the sentence be identical in every other candidate's email? If yes, N/A.

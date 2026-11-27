@@ -23,6 +23,6 @@ Start: `git pull --rebase`.
 - Never weaken the guardrails: the submit-guard hook, LinkedIn read-only (rule 3), never typing passwords or creating accounts (rule 2), nothing submitted without your yes (rule 1).
 - Never route their data (CV, profile, answers) through third-party model proxies or relays.
 - Any new subagent uses Sonnet or above. Don't change the Model routing table in CLAUDE.md.
-- `inbox/upgrade-inbox.md` is personal and never copied by `/sync-template`.
+- `inbox/upgrade-inbox.md` is personal; never copy it into a shared template.
 
 End: commit and push per rule 20 (`upgrade: <summary>`), then "Mode done."

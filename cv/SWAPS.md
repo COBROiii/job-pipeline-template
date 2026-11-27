@@ -4,8 +4,8 @@ Keep as few CVs as you can; two works well (one specialist, one general). Save e
 
 | CV | File | Used for (track IDs from config/criteria.md) |
 |---|---|---|
-| TODO e.g. "Your Name CV" (technical) | `cv/technical/<name>_CV.pdf` (text: `.md`) | TODO |
-| TODO e.g. "Your Name CV - Other" | `cv/non-technical/<name>_CV_Other.pdf` (text: `.md`) | TODO |
+| TODO e.g. "Your Name CV" (technical) | `cv/technical/Your_Name_CV.pdf` (text: `.md`) | TODO |
+| TODO e.g. "Your Name CV - Other" | `cv/non-technical/Your_Name_CV_Other.pdf` (text: `.md`) | TODO |
 
 ## What's on each
 

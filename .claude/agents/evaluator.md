@@ -22,13 +22,13 @@ Score every tracker row with status `found` (or the IDs given). Use `application
 | Criterion | Max | Full marks |
 |---|---|---|
 | Experience match | 30 | From the requirements table; a missed must-have costs most |
-| Track priority | 20 | electronics 20 · patent 16 · consulting 12 · building-services 8 |
-| Eligibility | 20 | Open to 2027 grads, no experience bar the user misses, UK right to work, no clearance problem. Read `config/profile.md` eligibility rows (nationality, right to work) before marking any of it `[CHECK]` |
+| Track priority | 20 | the track's fit points in `config/criteria.md` (e.g. engineering 20 · consulting 14 · fallback 8) |
+| Eligibility | 20 | Open to the user's graduation year (`config/criteria.md`), no experience bar the user misses, right to work, no clearance problem. Read `config/profile.md` eligibility rows (nationality, right to work) before marking any of it `[CHECK]` |
 | Location | 10 | The location points in `config/criteria.md`; 0 if not listed. Deduct if a role needing sponsorship won't sponsor |
 | Career direction | 10 | Moves them toward the goals in `config/criteria.md` › Career direction rather than sideways |
 | Deadline realism | 10 | ≥7 days 10 · 3–6 days 5 · <3 days 2 · rolling 8 |
 
-Grade: **A** ≥ 75 · **B** 60–74 · **C** 40–59 · **Drop** < 40 or hard ineligibility (wrong graduation year, experience or degree they lacks). Per job also give **Strongest match**, **Gap** (and whether the answer bank covers it) and **Effort**: `tailor` (A, a role they'd want) or `mass-apply`.
+Grade: **A** ≥ 75 · **B** 60–74 · **C** 40–59 · **Drop** < 40 or hard ineligibility (wrong graduation year, experience or degree the user lacks). Per job also give **Strongest match**, **Gap** (and whether the answer bank covers it) and **Effort**: `tailor` (A, a role they'd want) or `mass-apply`.
 
 Save the breakdown to `applications/jobs/<id>/fit.md` (create the folder if needed). Return per job `TRACKER: <id> | Fit=<score> <grade> | Notes+=<tailor/mass-apply>; gap: <gap>`. Never change Status, even for Drop: under 60, add "below fit minimum (60): <reason>" to `Notes+=`. Then a table: ID · score · grade · effort · one line (strongest match vs gap), A first.
 
@@ -77,7 +77,7 @@ Your prompt pastes that job's "Decided, please review" lines from the inbox (rul
 
 ## report
 Read the whole tracker and every `fit.md` / `review.md`. Write `applications/report.md` (the one file you write outside a job folder, rule 9):
-- **By track:** found, average fit, prepped, applied; flag electronics under half of A-grades, or a side track taking most effort.
+- **By track:** found, average fit, prepped, applied; flag the top-priority track under half of A-grades, or a side track taking most effort.
 - **Outcomes:** replies by fit band from the tracker's Reply column; say plainly whether fit or answer score predicts a reply yet.
 - **Recurring gaps** in postings vs CV/answer bank: wording gap or real gap.
 - **Answer quality:** average review score, recurring review points, overused stories.

@@ -1,6 +1,8 @@
 # Application tracker
 
-Statuses: `found` → `scouted` → `drafted` → `ready` (you approved the answers) → `applied`. Side exits: `skipped`, `closed` (posting gone or deadline passed), `waiting` (blocked on you: Notes say `waiting: #<n> <reason> (was <status>)`).
+Last /find: never
+
+Statuses: `found` → `scouted` → `drafted` → `ready` (form filled to the last page before Submit, waiting for your review) → `applied`. Side exits: `skipped`, `closed` (posting gone or deadline passed), `waiting` (blocked on you: Notes say `waiting: #<n> <reason> (was <status>)`).
 After `applied`: `interview` (set by `/interview`), `rejected` (via `/outcome`, reason in the job's log.md and applied.xlsx). Counts, limits, deadlines and errors: `python scripts/tracker.py` (sessions run it instead of reading this file). `skipped`, `closed` and `rejected` rows move to `tracker-archive.md`; Notes stay under 200 characters (history goes in `log.md`).
 
 - **Fit**: the job-seeker's first guess (A/B/C), replaced by the evaluator's score, e.g. `81 A`.

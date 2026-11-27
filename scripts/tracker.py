@@ -19,7 +19,8 @@ STATUSES = {'found', 'scouted', 'drafted', 'ready', 'waiting', 'applied', 'inter
 ARCHIVED = {'skipped', 'closed', 'rejected'}
 SUBMITTED = {'applied', 'interview', 'rejected'}
 WIP_LIMIT, FIND_CEILING, NOTES_MAX = 5, 30, 200
-A_BAND = 75  # 75+ = A: Opus medium; B-band (60-74) new drafting is paused (rule 11)
+A_BAND = 75  # 75+ = A: Opus medium
+PAUSE_B = True  # rule 11: B-band (60-74) rows stay 'found' (no new drafting); set False to draft them again
 INBOX = os.path.join(ROOT, 'inbox', 'waiting-on-user.md')
 UNSCORED_DAYS, DUP_RATIO = 7, 0.8
 RULES_LINES, RULES_KB = 60, 100  # CLAUDE.md rule 21
@@ -27,7 +28,7 @@ TODAY = dt.date.today()
 COLS = ['id', 'company', 'role', 'track', 'location', 'source', 'link', 'deadline', 'fit',
         'status', 'cv', 'answers', 'reply', 'notes']
 REPLY = re.compile(r'^(—|none|(assessment|interview|rejected) (\d{4}-\d\d-\d\d|\?)(; (assessment|interview|rejected) (\d{4}-\d\d-\d\d|\?))*)$')
-ENGINEERING = {'electronics'}
+ENGINEERING = {'engineering'}  # TODO: your top-priority track IDs from config/criteria.md (ranked first in the queue)
 
 
 def rows(path):
@@ -157,7 +158,7 @@ def queue(active, limit):
     todo = [r for r in active if r['status'] in ('found', 'scouted', 'drafted', 'ready') and fit(r) is not None
             and not (deadline(r) and deadline(r) < TODAY)]
     # Rule 11: B-band new drafting is paused; B rows already past 'found' are finished.
-    paused = [r for r in todo if r['status'] == 'found' and fit(r) < A_BAND]
+    paused = [r for r in todo if PAUSE_B and r['status'] == 'found' and fit(r) < A_BAND]
     todo = [r for r in todo if r not in paused]
     core = ENGINEERING
     soon = lambda r: r['track'] in core and deadline(r) and deadline(r) <= TODAY + dt.timedelta(days=14)

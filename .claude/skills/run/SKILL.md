@@ -1,7 +1,7 @@
 ---
 name: run
 description: Orchestrator. Keeps the pipeline working while jobs wait on the user - runs the draft, fill and submit steps as background agents, queues everything that needs them in inbox/waiting-on-user.md, asks in numbered batches, resumes answered jobs first, and stops on the stop rules. Never submits without their yes.
-argument-hint: "[prep | lite <links> | unblock | job ids] (blank: work the queue)"
+argument-hint: "[prep | lite <links> | unblock | ahead [ids] | job ids] (blank: work the queue)"
 disable-model-invocation: true
 model: opus
 effort: medium

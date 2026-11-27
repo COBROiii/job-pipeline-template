@@ -1,7 +1,7 @@
 ---
 name: interview
-description: Interview prep for one company. Builds applications/jobs/<id>/prep.md (patent or engineering track) from the job's saved files, runs a mock interview with "practice", or records a finished interview with "debrief".
-argument-hint: "<company or application folder> [patent|engineering] [practice | debrief <notes link or text>]"
+description: Interview prep for one company. Builds applications/jobs/<id>/prep.md (track-specific sections as below) from the job's saved files, runs a mock interview with "practice", or records a finished interview with "debrief".
+argument-hint: "<company or application folder> [track] [practice | debrief <notes link or text>]"
 disable-model-invocation: true
 model: opus
 effort: medium
@@ -14,7 +14,7 @@ Start: `git pull --rebase`. Rule 4 throughout: never overstate or imply anything
 ## Setup
 1. Find the job in `applications/tracker.md` by ID or company. Several matches: list them and ask which. If it is `rejected`, say so and ask before going on.
 2. On an interview invitation: set Status `interview` and append `interview <date>` to the Reply column (format in the tracker header). Add a line to `log.md`.
-3. Track: the argument, else from the role (patent → patent; everything else → engineering, consulting roles using the shared parts only).
+3. Track: the argument, else from the job's tracker row (tracks without their own section below use the shared parts only).
 4. Reuse `applications/jobs/<id>/`: `posting.md`, `research.md`, `answers.md`, `cover-letter.md`, any `interview-<date>.md` from earlier rounds. Read the matching CV `.md`, `answer-bank/facts.md`, `competencies.md`, `stories.md`, `interview-notes.md`; Grep `answer-bank/cv-points.md` for project detail.
 5. `practice` with an existing `prep.md`: go straight to Practice mode. No `prep.md`: build it first. `debrief`: go to Debrief mode.
 
@@ -32,31 +32,25 @@ Keep it to what they can revise in an evening, scaled to the interview's length 
 - **Questions to ask them:** 4–5 (start from their list in `interview-notes.md`); rewrite any a textbook, job ad or search could answer around their own experience (a decision, surprise, changed mind) or inside knowledge of the company. Always include "If you were to hire me right now, where best would you use my skill set?" (it gets them picturing you in the team, and shows what they'd actually do).
 - **Handling pushback:** for each weakness flagged in the deep dive (e.g. "that hardware was never tested"), a "yes, and…" reply (acknowledge, then build on it with what they learned or would do next), not "yes, but…".
 
-## Patent track
-- **Motivation:** why patent attorney rather than engineer, their own reasons from `interview-notes.md`, what the job involves day to day, and the route to qualification (PEB foundation and finals plus the EQE, over several years while training). Verify by web search and cite.
-- **Patent basics in plain English:** novelty, inventive step, industrial application; prior art; independent vs dependent claims; what a claim protects.
-- **"How does X work?" drill:** fridge, Bluetooth, induction hob, microwave, wireless phone charging, USB-C fast charging, noise-cancelling headphones, solar inverter, RCD/circuit breaker, MRI/NMR: a 60-second layperson version and a 3-minute technical version each.
-- **Object description drill:** stapler, scissors, retractable pen, clothes peg, bike brake, kettle switch. Describe each by its parts, how they work together and what each does, as a patent would; then compare with a "prior art" version: what's different and the advantage.
-- **Patent analysis drill:** 2–3 real patents in their area (power electronics, converters, PCB) on Espacenet or Google Patents, plus one prior-art document each, with links. Practise: (1) summarise problem and solution using the figures and reference numerals, (2) find the main technical difference from the prior art and its advantage, ignoring trivial ones, (3) say whether and how the independent claim should be amended to include it.
-- **Written tests:** a short spelling/grammar/punctuation check, a formal-letter exercise and a short essay prompt, with a marking guide.
-- **FYP and projects three ways:** to a layperson in 1 minute, to an engineer in 3 minutes, and as "what's the inventive idea here?"
+## <TODO: another track> (optional)
+<TODO: prep that only this track needs, e.g. case-interview drills for consulting, or profession-specific motivation and exercises. Delete if every track uses the shared parts.>
 
-## Engineering track
+## Engineering track (example)
 - **Project deep dives** (the projects and work experience in `answer-bank/stories.md` and the CV): design choices, alternatives, key calculations, what went wrong and what they'd change. Numbers from `answer-bank/` only.
-- **Fundamentals:** 10–15 questions with model answers chosen from the ad and the topic list in `interview-notes.md` (Hardware revision).
+- **Fundamentals:** 10–15 questions with model answers chosen from the ad and the topic list in `interview-notes.md` (Technical revision topics).
 - **The company's products:** 3 products or technologies they should be able to talk about, and how their skills connect to them.
 
 ## Practice mode (`/interview <company> practice`)
 Suggest `/clear` first if the session is long. Be the interviewer: one question at a time, wait for their answer, then short feedback (what was good, what was missing, a better version in their words). Save only at the end.
-- Patent: a timed object description (you play the partner and probe) and a "how does X work" question with deeper follow-ups.
+- <TODO: another track>: <its practice format>.
 - Engineering: at least one project deep dive with "why?" follow-ups.
 - When they answer a challenge with "but", point it out and show the "yes, and" version.
 - End when they say stop or after about 10 questions: give their 3 weakest areas and what to revise, appended to `prep.md` under `## Practice <date>`.
 
 ## Debrief mode (`/interview <company> debrief <notes link or pasted notes>`)
-Run after every interview. AI meeting notes (Granola) mishear names and numbers: check each against `facts.md` and the tracker, and never copy a new "fact" from them into `facts.md`.
+Run after every interview. AI meeting notes (<TODO: your notes tool, optional>) mishear names and numbers: check each against `facts.md` and the tracker, and never copy a new "fact" from them into `facts.md`.
 1. Read the notes (a shared link is opened read-only; rule 12).
-2. Write `applications/jobs/<id>/interview-<date>.md`, opening with `📎 Granola: <link> · transcript locks <date + 3 months>` (same first line in the step 5 Notion entry): who interviewed and their role, format and length, what they said about the role, pay and process, every question asked with the answer they gave in one line, what went well, what to fix, next stage and dates.
+2. Write `applications/jobs/<id>/interview-<date>.md`, opening with `📎 Notes: <link> · transcript locks <date + 3 months>` (same first line in the step 5 Notion entry): who interviewed and their role, format and length, what they said about the role, pay and process, every question asked with the answer they gave in one line, what went well, what to fix, next stage and dates.
 3. Tracker: Status `interview`, Reply `interview <date>`; a `log.md` line. An upcoming stage with a date goes in Notes.
 4. `answer-bank/interview-notes.md`: add a short "<Company> interview (<date>): what came up" section (questions and format only). A question the sheet lacks goes into `competencies.md` tagged `[UNCONFIRMED]` with the answer they gave.
 5. Notion "Interview log" page (rule 8; id <TODO: page id>, under their Interview prep page): add one h2 toggle per interview at the top, newest first, with h3 toggles (Who and what, What they asked and what I said, Next) holding the same content as step 2. Never touch their other pages there.

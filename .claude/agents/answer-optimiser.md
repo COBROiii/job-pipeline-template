@@ -26,7 +26,7 @@ Use it if it exists. Otherwise search and write it first: 3–5 specific, recent
 - A posting that says answers must be the candidate's own work, or not AI-written, is treated like any other: draft full answers .
 - One story per question unless the form is very short. British spelling, specific, no banned phrases.
 - Stay under each limit: 90–100% of a word limit; count characters exactly.
-- Track: electronics lead with technical depth; patent with breadth, precise explanation and their motivation for the profession; consulting with structured problem solving and client/commercial judgement; building services with decarbonisation and power + data.
+- Track: lead the way `config/criteria.md` ("How each track's answers should lead") says for this track.
 
 ## Output: `applications/jobs/<id>/answers.md`
 ```
