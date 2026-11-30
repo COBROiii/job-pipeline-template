@@ -18,6 +18,12 @@ Strong-fit signals: TODO (skills, tools or topics in a posting that mean it suit
 
 How each track's answers should lead: TODO (e.g. "engineering: technical depth; consulting: structured problem solving and commercial judgement")
 
+## Role-type tiers
+Within the queued tracks, which roles you want most. The evaluator scores tier 1 = 20, tier 2 = 14, tier 3 = 10, anything else = Drop; the job-seeker tags each row `tier <n>`; `tracker.py stats` reports replies by tier (mirror these in `TIERS` in `scripts/tracker.py`).
+1. TODO e.g. "design engineer, hardware engineer"
+2. TODO e.g. "test, validation, applications engineer"
+3. TODO e.g. "adjacent roles you'd still take"
+
 ## Locations
 List in order, with fit points out of 10.
 1. TODO e.g. London — 10

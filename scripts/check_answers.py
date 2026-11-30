@@ -5,11 +5,12 @@ Reads applications/jobs/<id>/answers.md (and cover-letter.md if present). Checks
 first italic note line, rule or next heading):
   - word / character limit from the heading's brackets ("max 200 words", "1440 characters",
     "≤2000 chars", "up to 150 words", "150–250 words" → 250); "~", "≈", "unknown", "aimed" = no limit
-  - leftover [CHECK or [UNCONFIRMED] (rule 6) · stale status (rule 4: patterns in STALE below)
+  - leftover [CHECK (rule 6), or [UNCONFIRMED] left in an old draft · stale status (rule 4: patterns in STALE below)
   - an answer written as a "> " quote under a recommendation: only the quoted lines count
   - cover-letter.md: the letter above the first "---" or italic note line
   - another tracked company's name (copy-paste slip; names in facts.md or the CVs are your own history)
   - a required question left blank (heading without "optional" / "leave blank")
+  - layout: line 1 not the H1, or no "## Q<n>." sections (WARN: nothing was checked)
 Prints FAIL / WARN lines and "clear" when there are no FAILs. Exit 1 on any FAIL.
 Judgement checks (traceable claims, keywords) stay with evaluator chair / final.
 """
@@ -115,6 +116,12 @@ def main():
     own = re.sub(r'^#\s*', '', first).split('—')[0].strip()
     companies = other_companies(own)
     fails, warns, counted = [], [], []
+    # Layout (upgrade 2026-11-26, Workday): line 1 must be the H1 and answers must sit under "## Q<n>." headings,
+    # or the company name and the answers are not read and the file passes unchecked.
+    if not first.startswith('# '):
+        warns.append(f'layout: line 1 is not the "# <Company> — <Role>" H1 (company read as "{own[:40]}")')
+    if not any(re.match(r'Q\d', s['head']) for s in sections(ans)):
+        warns.append('layout: no "## Q<n>." sections, so no answer was checked; fix the headings and rerun')
     for s in sections(ans):
         label = re.match(r'(Q\d+[a-z]?|Cover letter)', s['head'], re.I).group(1)
         text, head = s['text'], s['head']

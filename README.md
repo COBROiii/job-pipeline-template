@@ -6,13 +6,14 @@ A job application assistant that runs inside Claude Code. Give it a job link and
 ```
  /run                orchestrator: drafts and fills with background agents, queues everything that needs you
                      in inbox/waiting-on-user.md (reply by number), carries on with jobs that don't
- /run prep           next 4 queue jobs, drafts only        /run lite <links>   B-band route (see rule 11)
+ /run prep           next 4 queue jobs, drafts only
+ /run ahead          a second chat working queue positions 10 down to 6 while /run does 1–5
  /run unblock        clears the inbox one item at a time, at the PC
  /run ahead          a second chat working further down the queue in parallel (run/ahead.md)
- /find [category]    job-seeker ──► applications/tracker.md (15 new roles; off while 30+ A-band jobs wait)
- /evaluate <link>    fit score /100 ──► jobs/<id>/fit.md   (blank: search-wide report)
- /draft <link>       ad + fit ► CV pick ► form-reader ► answer-optimiser ► chair review (one revision at most)
- /apply <link>       picks up the draft ► fills the form ► you review it once ► "Submit <Company> now?"
+ /find               LinkedIn + boards + careers pages ──► tracker, then one batch fit score (15 new roles)
+ /evaluate <link>    fit score /100 ──► jobs/<id>/fit.md   (blank: tracker.py stats, no agent)
+ /draft <link>       ad + fit ► CV + outreach ► form-reader ► answer-writer ► check_answers ► chair ► edits or one revision
+ /apply <link>       picks up the draft ► FlowCV PDF ► fills the form ► you review it once ► "Submit <Company> now?"
  /interview <co>     interview prep ──► jobs/<id>/prep.md (add `practice` for a mock, `debrief <notes link>` after one)
  /outcome [co]       records a rejection or assessment (blank: finds them in Gmail)
  /outreach <co>      finds up to 3 people and drafts messages you send ──► contacts.md
@@ -23,18 +24,18 @@ Everything is saved in files, so you can stop after any step and pick up later.
 
 ## Statuses (tracker Status column)
 `found` → `scouted` (ad and form read) → `drafted` (answers written and reviewed) → `ready` (form filled to the last page before Submit; waiting for your one review and your yes) → `applied` → `interview` / `rejected`.
-Side exits: `waiting` (needs you; Notes start `waiting: #<n>`, the open inbox item), `skipped`, `closed` (posting gone or deadline passed, only after you approve). `skipped`, `closed` and `rejected` rows live in `tracker-archive.md`.
+Side exits: `waiting` (needs you; Notes start `waiting: #<n>`, the open inbox item), `skipped` (under A-band, or dropped), `closed` (posting gone or deadline passed, on hard evidence). `skipped`, `closed` and `rejected` rows live in `tracker-archive.md`.
 
 ## Scores
-- **Fit /100** (evaluator `fit`): **A** 75+ · **B** 60–74 · **C** 40–59 · **Drop** under 40 or ineligible. Under 60 you get a warning and decide; it is never blocked for you.
-- **Answers /100** (evaluator `chair`): `submit` 80+ with no hard fails · `revise` 60–79 or any hard fail · `skip` under 60.
+- **Fit /100** (evaluator `fit`, batched): **A** 75+ is drafted; anything lower, a role type outside `config/criteria.md`, an excluded employer, or a role needing sponsorship without it is skipped and logged.
+- **Answers** (evaluator `chair`): no score or verdict. It lists hard fails, one-line panel notes, 3 exact edits and a CV line. No hard fails → Claude applies the 3 edits and reruns `check_answers.py`; any hard fail → one answer-writer revision, `check_answers.py`, evaluator `final`.
 - **Reply** column: what came back (`none`, `assessment`, `interview`, `rejected`, with dates), so fit can be checked against results.
 
 ## Day to day
 - **Session start:** Claude lists what is waiting on you, grouped by what you must do (all sign-ins together, all reviews together).
 - **The inbox** `inbox/waiting-on-user.md` holds everything waiting on you, numbered, tagged `[phone]` (answer in a line) or `[parsec]` (needs the screen). Reply `3: yes, 5: use the first example`. `/run unblock` reopens each blocked page.
-- **The queue:** `python scripts/tracker.py queue` (your order from rule 11, e.g. closest deadlines first, then best fit). `python scripts/tracker.py` shows counts, limits, deadlines, replies by fit band and errors.
-- **Answer check:** `python scripts/check_answers.py <id>` (or a folder path): counts against limits, leftover `[CHECK`/`[UNCONFIRMED]`, stale claims (the `STALE` list in the script), blank required questions, other companies' names. Runs before evaluator `final`.
+- **The queue:** `python scripts/tracker.py queue` (queued tracks only: closest deadlines first, then best fit). `python scripts/tracker.py` shows counts, limits, deadlines, replies by fit band, the submit-guard check and errors; `stats` shows replies by source, role type and (older reviews) the old chair verdict.
+- **Answer check:** `python scripts/check_answers.py <id>` (or a folder path): counts against limits, leftover `[CHECK`, stale claims (the `STALE` list in the script), blank required questions, other companies' names, layout. Runs before the chair, so the chair only judges.
 - **Submitting:** agents fill to the last page; after your yes to "Submit <Company> — <Role> now?" Claude points you to the filled tab and you click Submit yourself. A hook (`.claude/hooks/submit-guard.next.js`, needs Node) blocks every submit-like click by Claude; test it with `node .claude/hooks/test/submit-guard.next.test.js`.
 - **Git:** sessions pull at the start; each command commits only its own files and pushes. Nothing is committed automatically at session end.
 - `/clear` when Claude suggests it. Update `answer-bank/facts.md` first when anything changes; it overrides older answers.
@@ -57,7 +58,7 @@ Side exits: `waiting` (needs you; Notes start `waiting: #<n>`, the open inbox it
 2. Clone your **private** copy; on two computers, clone on both.
 3. Fill every `TODO` in `CLAUDE.md`, `config/` and `answer-bank/facts.md` (ask Claude to interview you). CVs go in `cv/` as PDF plus `.md`.
 4. Install the **Claude in Chrome** extension, start `claude --chrome` when a form must be read or filled, check `/chrome` says Enabled, and sign in to job sites yourself.
-5. Check: `/agents` lists job-seeker, form-reader, form-filler, answer-optimiser, evaluator, outreach; `/evaluate` with nothing after it reads the tracker.
+5. Check: `/agents` lists job-seeker, form-reader, form-filler, answer-writer, evaluator, outreach; `/evaluate` with nothing after it reads the tracker.
 
 ## Troubleshooting
 | Problem | Fix |

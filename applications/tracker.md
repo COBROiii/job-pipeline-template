@@ -10,7 +10,7 @@ After `applied`: `interview` (set by `/interview`), `rejected` (via `/outcome`, 
 - **Answers**: the evaluator's answer score and verdict, e.g. `84 submit`, `68 revise`, `40 skip`.
 
 Applications submitted: 0
-Answer-bank coverage (tagged answers): motivation 0 · why-company 0 · teamwork 0 · technical-project 0 · failure 0. At 2+ each, /run lite is ready.
+Answer-bank coverage (tagged answers): motivation 0 · why-company 0 · teamwork 0 · technical-project 0 · failure 0.
 
 Job ID format: `company-role` in lowercase with hyphens, e.g. `acme-graduate-engineer`.
 

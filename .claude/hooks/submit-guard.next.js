@@ -19,7 +19,17 @@ const ENTRY = /\b(opens?|starts?|begins?|navigates? to)\b[^.]*\b(application|app
 // WORKDAY/SUCCESSFACTORS (2026-11-24 /upgrade): their entry buttons only open the form.
 const ENTRY_LABEL = /\bapply\s+(?:now|here|online|today|manually|for\s+(?:this|the|a)\s+(?:job|role|position|vacancy|opportunity|graduate\s+\w+))\b|\buse\s+my\s+last\s+application\b|\bautofill\s+with\s+(?:resume|cv)\b|\bstart\s+(?:my\s+|the\s+|an?\s+)?application\b|\bapply\s+with\s+(?:\w+\s+){0,3}profile\b/i;
 const FINAL_STEP = /\b(final|finally|last\s+step|review(?:s|ing)?\s+page|confirm\w*|send\w*|complete\w*|finish\w*|submit\w*)\b/i;
-const entryClick = s => !/\beasy\s*apply\b|\blinkedin\b/i.test(s) && (ENTRY.test(s) || (ENTRY_LABEL.test(s) && !FINAL_STEP.test(s)));
+// JOB PAGE (2026-11-26, proposed): an Apply button clicked on the job's own details/description page
+// only opens the form (Ocado Greenhouse "Apply" opens an "Apply for role" dialog). Never a final step.
+const JOB_PAGE = /\b(?:on|from)\s+(?:the\s+)?(?:\w+\s+)?(?:job|role|vacancy|position)(?:\s+(?:details?|description|posting|listing|advert))?\s+page\b/i;
+const entryClick = s => !/\beasy\s*apply\b|\blinkedin\b|\bapplies\b/i.test(s) && (ENTRY.test(s) || ((ENTRY_LABEL.test(s) || (JOB_PAGE.test(s) && !IN_FORM.test(s))) && !FINAL_STEP.test(s)));
+// Greenhouse puts the form on the job page: a job-page Apply that mentions fields/answers/filling/bottom is not an entry.
+const IN_FORM = /\b(?:fields?|answers?|fill(?:ed|ing)?|bottom|end\s+of)\b/i;
+// FILTER (2026-11-26, proposed): "apply" tied to a search filter/sort ("Clicks Select to apply the
+// Location filter", Hitachi) is not an application, unless the summary also names the form/application.
+const FILTER_APPLY = /\bappl(?:y|ies|ying)\s+(?:\w+\s+){0,4}?(?:filters?|search|sort(?:ing)?)\b/i;
+const filterApply = s => FILTER_APPLY.test(s) && !NOT_SEARCH_APPLY.test(s) && !FINAL_STEP.test(s) && !/\b(?:last|summary)\b/i.test(s);
+const NOT_SEARCH_APPLY = /\bapplication\b|\bform\b|\banswers?\b|\beasy\s*apply\b|\bfinal\b|\breview\s+page\b|\blinkedin\b/i;
 // COOKIE (2026-11-15): declining cookies on an apply page passes unless the summary also names a submit.
 const cookieDecline = s => /\bcookies?\b/i.test(s) && /\b(declin|reject)\w*/i.test(s) && !SUBMIT.test(s) && !/\beasy\s*apply\b|\bclicks?\s+(?:the\s+)?apply\b|\bapplies\b/i.test(s);
 // FALSE POSITIVES (2026-11-19): a submit word passes only when it is tied to a search or picker
@@ -42,7 +52,9 @@ const NOT_ADVANCE = /\bsubmit\w*|\bfinal\w*|\breview\s+page\b|\bsend\w*|\bconfir
 const SECTION = /\b(?:application|submission)\s+(?:section|step|page)\b/gi; // "finish the application section" is a page
 const pageAdvance = s => ADVANCE.test(s) && !NOT_ADVANCE.test(s) && !SUBMIT.test(s.replace(SECTION, 'section'));
 // ...and an advance clicked ON the review/summary/confirmation/last page is the submit (going TO it is fine).
-const ON_FINAL = /\b(?:on|from)\s+(?:the\s+)?['"]?(?:final|last|review|summary|confirm\w*)\b|\blast\s+step\b|\bstep\s+(\d+)\s+of\s+\1\b/i;
+// 2026-11-26 (proposed): "step N of N" counts as ON the last step unless it is the destination
+// ("Next to go to step 7 of 7" passes; "Next on step 7 of 7" and a bare "step 7 of 7" still stop).
+const ON_FINAL = /\b(?:on|from)\s+(?:the\s+)?['"]?(?:final|last|review|summary|confirm\w*)\b|\blast\s+step\b|(?<!\b(?:to|into|towards?|reach\w*)\s+(?:the\s+)?)\bstep\s+(\d+)\s+of\s+\1\b/i;
 const CLICKS = new Set(['left_click', 'right_click', 'double_click', 'triple_click']);
 
 // Returns '' (fine), 'nosummary' (a click with no action_summary) or 'submit'.
@@ -57,7 +69,7 @@ function risky(name, input) {
       if (ADVANCE.test(summary) && ON_FINAL.test(summary)) return 'submit';
       if (cookieDecline(summary) || pageAdvance(summary)) return '';
       if (SUBMIT.test(summary)) return searchSubmit(summary) ? '' : 'submit';
-      return APPLY.test(summary) && !entryClick(summary) && !outbound(summary) ? 'submit' : '';
+      return APPLY.test(summary) && !entryClick(summary) && !outbound(summary) && !filterApply(summary) ? 'submit' : '';
     }
     if (input.action === 'key') return SUBMIT.test(summary) && !searchSubmit(summary) ? 'submit' : ''; // Enter alone is fine (2026-11-09); a summary naming a submit stops
     return '';

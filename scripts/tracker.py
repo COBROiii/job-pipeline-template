@@ -2,7 +2,9 @@
 
 python scripts/tracker.py            counts, limits, deadlines, errors
 python scripts/tracker.py queue [n|all]  the one work queue, in rule order (default top 15)
-python scripts/tracker.py known      id | company | role | link for every row (dedup list for /find)
+python scripts/tracker.py known [--compact]  id | company | role | link for every row
+                                     (--compact: company | short title, the /find dedup list)
+python scripts/tracker.py stats      replies by source, role-type tier and old chair verdict (search tuning)
 python scripts/tracker.py check "<company>" "<role>" [link] [location]
                                      is this job already a row? exit 1 if it looks like a duplicate
 python scripts/tracker.py next-id    the next free inbox id (highest id in the inbox + 1)
@@ -19,8 +21,10 @@ STATUSES = {'found', 'scouted', 'drafted', 'ready', 'waiting', 'applied', 'inter
 ARCHIVED = {'skipped', 'closed', 'rejected'}
 SUBMITTED = {'applied', 'interview', 'rejected'}
 WIP_LIMIT, FIND_CEILING, NOTES_MAX = 5, 30, 200
-A_BAND = 75  # 75+ = A: Opus medium
-PAUSE_B = True  # rule 11: B-band (60-74) rows stay 'found' (no new drafting); set False to draft them again
+A_BAND = 75  # only A-band (75+) is drafted; under 75 is skipped (rule 11)
+GUARD = os.path.join(ROOT, '.claude', 'hooks', 'submit-guard.next.js')
+GUARD_TEST = os.path.join(ROOT, '.claude', 'hooks', 'test', 'submit-guard.next.test.js')
+GUARD_FIX = ('const JOB_PAGE =', 'const filterApply =', '(?<!\\b(?:to|into|towards?|reach\\w*)')  # markers of the current submit guard
 INBOX = os.path.join(ROOT, 'inbox', 'waiting-on-user.md')
 UNSCORED_DAYS, DUP_RATIO = 7, 0.8
 RULES_LINES, RULES_KB = 60, 100  # CLAUDE.md rule 21
@@ -28,7 +32,9 @@ TODAY = dt.date.today()
 COLS = ['id', 'company', 'role', 'track', 'location', 'source', 'link', 'deadline', 'fit',
         'status', 'cv', 'answers', 'reply', 'notes']
 REPLY = re.compile(r'^(—|none|(assessment|interview|rejected) (\d{4}-\d\d-\d\d|\?)(; (assessment|interview|rejected) (\d{4}-\d\d-\d\d|\?))*)$')
-ENGINEERING = {'engineering'}  # TODO: your top-priority track IDs from config/criteria.md (ranked first in the queue)
+ENGINEERING = {'engineering'}  # TODO: the track IDs from config/criteria.md that the queue works on
+# TODO: role-type tiers for `stats` (title regex, label), best first; mirror config/criteria.md › Role-type tiers.
+TIERS = [(r'design engineer|hardware engineer', '1 core'), (r'test|validation|application', '2 adjacent')]
 
 
 def rows(path):
@@ -153,34 +159,93 @@ def other_town(a, b):
 
 
 def queue(active, limit):
-    """The one work queue: closest engineering deadlines, then highest-fit engineering, then the
-    rest. Unscored and expired rows are left out."""
+    """The one work queue (rule 11): queued tracks only (ENGINEERING), closest deadlines (within 14 days) first, then highest fit.
+    Unscored and expired rows are left out; under-A found rows are listed as 'to skip'."""
     todo = [r for r in active if r['status'] in ('found', 'scouted', 'drafted', 'ready') and fit(r) is not None
-            and not (deadline(r) and deadline(r) < TODAY)]
-    # Rule 11: B-band new drafting is paused; B rows already past 'found' are finished.
-    paused = [r for r in todo if PAUSE_B and r['status'] == 'found' and fit(r) < A_BAND]
-    todo = [r for r in todo if r not in paused]
-    core = ENGINEERING
-    soon = lambda r: r['track'] in core and deadline(r) and deadline(r) <= TODAY + dt.timedelta(days=14)
+            and not (deadline(r) and deadline(r) < TODAY) and r['track'] in ENGINEERING]
+    below = [r for r in todo if r['status'] == 'found' and fit(r) < A_BAND]
+    todo = [r for r in todo if r not in below]
+    soon = lambda r: deadline(r) and deadline(r) <= TODAY + dt.timedelta(days=14)
     def key(r):
         if soon(r):
             return (0, deadline(r).toordinal(), -fit(r))
-        band = 1 if r['track'] in ENGINEERING else 3
-        return (band, -fit(r), (deadline(r) or dt.date.max).toordinal())
+        return (1, -fit(r), (deadline(r) or dt.date.max).toordinal())
     todo.sort(key=key)
-    step = {'found': 'draft', 'scouted': 'draft answers', 'drafted': 'fill the form', 'ready': 'their review, then the submit question'}
-    names = {0: 'Closing within 14 days', 1: 'Engineering by fit', 3: 'The rest by fit'}
+    step = {'found': 'draft', 'scouted': 'generate answers', 'drafted': 'optimise, PDF, fill', 'ready': 'their review, then the submit question'}
+    names = {0: 'Closing within 14 days', 1: 'By fit'}
     last = None
-    for r in todo[:limit]:
+    for n, r in enumerate(todo[:limit], 1):
         if key(r)[0] != last:
             last = key(r)[0]
             print(names[last] + ':')
-        model = 'opus medium' if fit(r) >= A_BAND else 'sonnet high' if fit(r) >= 60 else 'C: Claude decides'
-        print(f"  {r['id']} | {r['company'][:30]} | {r['status']} | fit {r['fit']} | {r['deadline']} | next: {step[r['status']]} | drafting: {model}")
+        print(f"  {n}. {r['id']} | {r['company'][:30]} | {r['status']} | fit {r['fit']} | {r['deadline']} | next: {step[r['status']]}")
     waiting = sum(r['status'] == 'waiting' for r in active)
-    unscored = sum(r['status'] == 'found' and fit(r) is None for r in active)
+    unscored = [r['id'] for r in active if r['status'] == 'found' and fit(r) is None]
     print(f"Queue: showing {min(limit, len(todo))} of {len(todo)} · not listed: {waiting} waiting on you (see the inbox), "
-          f"{unscored} found with no score (run /evaluate or skip them), {len(paused)} found below A-band (paused, rule 11)")
+          f"{len(unscored)} found with no score (one evaluator fit launch: {' '.join(unscored[:12])}{' ...' if len(unscored) > 12 else ''}), "
+          f"{len(below)} found below A-band (skip them, rule 11)")
+    other = sum(r['status'] in ('found', 'scouted', 'drafted', 'ready') and r['track'] not in ENGINEERING for r in active)
+    if other:
+        print(f"{other} active rows outside the queued tracks (ENGINEERING): skip them or add their track")
+
+
+def tier(r):
+    """Role-type tier from the role title (config/criteria.md), for stats only."""
+    t = r['role'].lower()
+    for pat, label in TIERS:
+        if re.search(pat, t):
+            return label
+    return 'other titles'
+
+
+def source_group(r):
+    s = r['source'].lower()
+    for key, name in (('linkedin', 'LinkedIn'), ('gradcracker', 'Gradcracker'), ('bright', 'Bright Network'),
+                      ('easy apply', 'the user'), ('careers', 'Careers page'), ('greenhouse', 'Careers page'),
+                      ('workday', 'Careers page'), ('employer', 'Careers page'), ('watchlist', 'Careers page')):
+        if key in s:
+            return name
+    return 'Other'
+
+
+def stats(every):
+    """Search tuning without an agent: replies per submission by source, role-type tier and (older reviews that
+    had one) chair verdict."""
+    sub = [r for r in every if r['status'] in SUBMITTED]
+    def table(title, keyf):
+        print(f'{title} (found · submitted · assessment · interview · rejected · reply rate):')
+        groups = collections.defaultdict(list)
+        for r in every:
+            groups[keyf(r)].append(r)
+        for k, rs in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+            s = [r for r in rs if r in sub]
+            n = lambda w: sum(w in r['reply'] for r in s)
+            got = sum(any(w in r['reply'] for w in ('assessment', 'interview')) for r in s)
+            print(f"  {k}: {len(rs)} · {len(s)} · {n('assessment')} · {n('interview')} · {n('rejected')} · "
+                  + (f"{100 * got // len(s)}%" if s else '-'))
+    table('By source', source_group)
+    table('By role type (queued tracks)', lambda r: tier(r) if r['track'] in ENGINEERING else f"track: {r['track']}")
+    def verdict(r):
+        p = os.path.join(JOBS, r['id'], 'review.md')
+        if not os.path.exists(p):
+            return 'no chair review'
+        m = re.search(r'Verdict:\s*(\w+)', open(p, encoding='utf-8').read())
+        return f"chair {m.group(1).lower()}" if m else 'chair, no verdict'
+    table('By old chair verdict (submitted rows, older reviews)', lambda r: verdict(r) if r in sub else 'not submitted')
+
+
+def guard_check(errors):
+    """The current submit guard must be installed with its tests, on every machine."""
+    if not os.path.exists(GUARD) or not os.path.exists(GUARD_TEST):
+        errors.append('submit guard or its test file is missing: no browser agents until it is back')
+        return
+    src = open(GUARD, encoding='utf-8').read()
+    missing = [m for m in GUARD_FIX if m not in src]
+    if missing:
+        errors.append('submit guard is the old version (Next/Apply/filter false blocks): pull the latest '
+                      'version; no browser agents until fixed')
+    elif "'fix: now passes: '" not in open(GUARD_TEST, encoding='utf-8').read():
+        errors.append('submit guard test file lacks the current cases: pull before any browser agent')
 
 
 def outcomes(sub):
@@ -219,7 +284,7 @@ def xlsx_count():
 
 
 def inbox_ids():
-    """Every item id in the inbox, all sections (Decided, Open, Answered)."""
+    """Every item id in the inbox, all sections (Open, Answered)."""
     if not os.path.exists(INBOX):
         return []
     return heads_ids(open(INBOX, encoding='utf-8').read())
@@ -259,7 +324,7 @@ def inbox(errors):
         who = re.split(r' — | \(', f[2])[0] if len(f) > 2 else ''
         groups['paused' if '[PAUSED' in l else need].append(f"{f[0].split()[1]} {who}")
     labels = [('login', 'Sign in'), ('captcha', 'CAPTCHA'), ('review', 'Review'), ('submit', 'Submit question'),
-              ('fact', 'Answer a question'), ('fit', 'Fit call'), ('other', 'Other'), ('paused', 'Paused by you')]
+              ('fact', 'Answer a question'), ('outreach', 'Outreach yes/no'), ('other', 'Other'), ('paused', 'Paused by you')]
     for key, label in labels + [(k, k) for k in groups if k not in dict(labels)]:
         if groups.get(key):
             print(f"  {label} ({len(groups[key])}): " + ', '.join(groups.pop(key)))
@@ -272,9 +337,9 @@ def inbox(errors):
     errors += [f"{r['id']} points at {m.group()}, not an open inbox item" for r in rows(TRACKER)
                if r['status'] == 'waiting' and (m := re.search(r'#\d+', r['notes'])) and m.group() not in open_ids]
     errors += [f"inbox item without url: {l[2:6]}" for l in lines if 'url:' not in l]
-    if min(full.find('## Decided'), full.find('## Open'), full.find('## Answered')) < 0:
-        errors.append('inbox is missing a ## Decided, ## Open or ## Answered heading')
-    live = set(heads_ids(full[full.find('## Decided'):full.find('## Answered')]))
+    if min(full.find('## Open'), full.find('## Answered')) < 0:
+        errors.append('inbox is missing a ## Open or ## Answered heading')
+    live = set(heads_ids(full[full.find('## Open'):full.find('## Answered')]))
     errors += [f"inbox id #{n} is used twice (renumber the newer one; new ids come from 'tracker.py next-id')"
                for n, c in collections.Counter(inbox_ids()).items() if c > 1 and n in live]
     errors += [f"inbox item over 7 days not asked: {n}" for n in old
@@ -284,9 +349,21 @@ def inbox(errors):
 def main():
     active, archived = rows(TRACKER), rows(ARCHIVE)
     every = active + archived
-    if sys.argv[1:] == ['known']:
-        for r in every:
-            print(f"{r['id']} | {r['company']} | {r['role'][:60]} | {r['link']}")
+    if sys.argv[1:2] == ['known']:
+        if sys.argv[2:] == ['--compact']:
+            seen = set()
+            for r in every:
+                company = re.sub(r'\s*\(.*?\)', '', r['company'])[:28]
+                line = f"{company} | {bare_role(r['role'])[:45]}"
+                if line.lower() not in seen:
+                    seen.add(line.lower())
+                    print(line)
+        else:
+            for r in every:
+                print(f"{r['id']} | {r['company']} | {r['role'][:60]} | {r['link']}")
+        return 0
+    if sys.argv[1:] == ['stats']:
+        stats(every)
         return 0
     if sys.argv[1:2] == ['queue']:
         arg = sys.argv[2] if len(sys.argv) > 2 else '15'
@@ -389,6 +466,7 @@ def main():
     errors += [f"fit {n} {g} should be {'A' if n >= 75 else 'B'}: {r['id']}" for r, n, g in graded
                if (n >= 75) != (g == 'A') and (g == 'A' or g == 'B' or n >= 75)]
     inbox(errors)
+    guard_check(errors)
     rules_size(errors)
     print(f'Errors: {len(errors)}' + ''.join('\n  ' + e for e in errors))
     return 1 if errors else 0

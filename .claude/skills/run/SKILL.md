@@ -1,48 +1,46 @@
 ---
 name: run
 description: Orchestrator. Keeps the pipeline working while jobs wait on the user - runs the draft, fill and submit steps as background agents, queues everything that needs them in inbox/waiting-on-user.md, asks in numbered batches, resumes answered jobs first, and stops on the stop rules. Never submits without their yes.
-argument-hint: "[prep | lite <links> | unblock | ahead [ids] | job ids] (blank: work the queue)"
+argument-hint: "[prep | ahead | unblock | job ids] (blank: work the queue)"
 disable-model-invocation: true
-model: opus
+model: sonnet
 effort: medium
 ---
 
 Scope: `$ARGUMENTS` (blank = `python scripts/tracker.py queue`, rule 11).
 
-You are the main session: the only writer of the tracker, the inbox and git (rule 9). Apply each agent's `TRACKER:` / `NEEDS USER:` / `DECIDED:` lines; read agent returns, not their files (rule 16). Every Agent call names `model` and `effort` (rule 8).
+You are the main session: the only writer of the tracker, the inbox and git (rule 9). Apply each agent's `TRACKER:` / `NEEDS USER:` lines; read agent returns, not their files (rule 16). Every Agent call names `model` and `effort` (rule 8).
 
 ## Start
 1. `git pull --rebase` (rule 20).
-2. Session start per rule 14: `python scripts/tracker.py`, then only the inbox's Decided and Open sections (`sed -n '/^## Decided/,/^## Answered/p' inbox/waiting-on-user.md`). If your message answers inbox numbers, handle them first (Answers).
-3. Post the open batch (Asking) and start work in the same turn; don't wait for answers. Provisional items open over 2 hours: decide them now (rule 18); the evaluator `decided` step reviews them per job.
+2. Session start per rule 14: `python scripts/tracker.py`, then only the inbox's Open section (`sed -n '/^## Open/,/^## Answered/p' inbox/waiting-on-user.md`). If the user's message answers inbox numbers, handle them first (Answers).
+3. Scope: blank = queue positions 1–5 (`python scripts/tracker.py queue 10`); positions 6–10 are run-ahead's (ahead.md). Post the open batch (Asking) and start work in the same turn; don't wait for answers.
 
 ## Lanes: at most 2 agents at once
-- **Chrome lane:** form-reader (haiku), form-filler, job-seeker or outreach (sonnet medium), one at a time. Nothing else touches Chrome (rules 10, 15).
-- **Desk lane:** evaluator or answer-optimiser, one at a time.
+- **Chrome lane:** form-reader (haiku), form-filler, job-seeker or outreach (sonnet medium), one at a time. Nothing else touches Chrome (rules 10, 15). One exception: `/find` step 3's two job-seeker calls may run in parallel, each in its own tab group, under the conditions stated there (no other Chrome agent in this chat, no run-ahead chat active, 5-hour meter under 80%).
+- **Desk lane:** evaluator or answer-writer, one at a time. `check_answers.py` and applying chair edits are yours (no agent).
 - Launch agents in the background and end your turn so the user can answer; each return wakes you: apply its lines, launch the next piece for that lane, end the turn.
 - Before every launch: the rule-17 check for that job, and the usage check (Stop rules).
 
 ## Order of work (when no answer is pending)
 If `scripts/tracker.py` says new drafting is paused (rule 10), do only steps 1–2; otherwise stop and say why.
-1. **Jobs the user has just answered:** resume the exact step (form-reader resume, answer-optimiser revise, form-filler fill).
+1. **Jobs the user has just answered:** resume the exact step (form-reader resume, answer-writer revise, form-filler fill).
 2. **Work in progress:** `scouted` without `answers.md`; `drafted` not yet filled; `ready` with their review answered.
-3. **New A-band jobs** from the queue: the Per job steps.
-4. **B-band:** new drafting is paused (rule 11); finish B jobs already past `found`.
-5. **`/find`** (job-seeker, sonnet medium) only when no queued job needs work and the script allows it.
+3. **New jobs** from the queue (A-band only, rule 11): the Per job steps.
+4. **`/find`** only when no queued job needs work and the script allows it.
 Not part of `/run`: `/evaluate` report, `/outreach`, `/outcome`, `/interview`. Budget per rule 10.
 
 ## Per job (fill-first, rule 6)
 | Step | Lane | Agent (model) | Waits on the user when |
 |---|---|---|---|
-| Fit | desk | evaluator `fit` (opus medium) | under 60 or ineligible → `fit-call` (warning in the draft skill, step 1) |
-| Posting + form | chrome | form-reader (haiku) | sign-in, CAPTCHA, guarded Apply button → `login`/`captcha`; `ASK USER` fields → `fact` |
-| Answers (+ cover letter, rule 7) | desk | answer-optimiser (A-band opus medium; B-band sonnet high) | `[CHECK]` → `fact` |
-| Review | desk | evaluator `chair` (opus medium); one revision (answer-optimiser, opus medium) only on a hard fail or `revise`, then `chair` again | — |
-| Final check | desk | `scripts/check_answers.py <id>`, then evaluator `final` (sonnet medium) with its output | not `clear` → `fact` |
-| Fill | chrome | form-filler `fill` (sonnet medium) to the pre-submit stop; status `ready` | unknown question or blocker → item |
-| The user reviews | — | one `review` item: the form URL, links to answers.md / cover-letter.md, chair verdict and score, assumptions made (rule 6), "make the FlowCV PDF? (yes / no)" if a letter exists | always. Edits → answer-optimiser revise, then `fill` again |
-| FlowCV PDF | chrome | form-filler `flowcv` (sonnet medium) on their yes for this job; you move the PDF from Downloads to the job folder as `Your_Name_Cover_Letter.pdf` (rule 7), then `fill` to upload it | FlowCV login |
-| Decided review | desk | evaluator `decided` (opus medium) on this job's Decided items, before Fill and again before the submit question if new ones appeared | its `NEEDS USER` lines → `fact` |
+| Fit | desk | evaluator `fit` (sonnet medium), every unscored queue id in one launch | under 75 or Drop → `skipped`, logged, no question (rule 11) |
+| Outreach | chrome | fit 80+: outreach agent (sonnet medium) without asking, unless `contacts.md` has the company; 75–79: one yes/no line in the batch (draft skill, step 2) | — |
+| Posting + form | chrome | form-reader (haiku) | sign-in, CAPTCHA → `login`/`captcha`; `ASK USER` fields → `fact` |
+| Generate answers (+ cover letter, rule 7) | desk | answer-writer (opus medium) | `[CHECK]` → `fact` |
+| Optimise answers | desk, then you | `check_answers.py`, evaluator `chair` (opus medium) with its output; then per the draft skill step 5: apply the 3 edits yourself (no hard fails), or one answer-writer revision + `check_answers.py` + evaluator `final` (sonnet medium) on a hard fail | `final` not `clear` → `fact` |
+| FlowCV PDF | chrome | form-filler `flowcv` (sonnet medium) for any job with a letter, no question; move the PDF to the job folder as `Cover_Letter.pdf` (rule 7) | FlowCV login |
+| Fill | chrome | form-filler `fill` (sonnet medium) to the pre-submit stop, CV and PDF uploaded; status `ready` | unknown question or blocker → item |
+| the user reviews | — | one `review` item: the form URL, the 2–4 posting lines that matter (rule 11), links to answers.md / cover-letter.md, hard fails found and how they were fixed, the chair edits applied, judgement calls and routine picks (rule 18) | always. Edits → answer-writer revise (or your Edit for small ones), `check_answers.py`, `final`, then `fill` again |
 | Submit | you | on their yes (Asking): point them to the filled form's tab (never reload it); **the user clicks Submit** (rule 1) | always |
 | After | you | `/apply` step 8 | — |
 
@@ -52,7 +50,7 @@ A blocked page's item stores its URL and the one thing to do (rule 14); `/run un
 Grep `answer-bank/` (facts, cv-points, stories, past-answers), `config/profile.md` and the Notion "CV points" page (if connected) first; if the fact is there, use it. Ask only what is truly missing, quoting what you found ("Your bank has X; does Y also hold?"). If an open item asks the same thing (same fact, same sign-in site), add this job to its `unblocks:`. Else add an item with the id from `python scripts/tracker.py next-id` and commit the inbox at once. One job never stops the run.
 
 ## Asking (the batch)
-Post open items as one numbered list grouped by job, P0 first (a job closing within 72 hours; also `PushNotification` at 72h and 24h, from the script's PUSH flags), then P1. One short line per item with its `[phone]`/`[parsec]` tag, in plain words (no codes like "fit-call", "dup", "speculative"): whether the posting is open, what each option means, your recommendation; decisions also via AskUserQuestion, not only as an inbox line. Answerable in one line ("`3: yes, 5: use the second example`"). Post it at the start, when a new P1 item appears and at the end, never one question at a time. With each new batch, `PushNotification` (under 200 characters: "Jobs: n need you: #a Company, #b Company").
+Post open items as one numbered list grouped by job, P0 first (a job closing within 72 hours; also `PushNotification` at 72h and 24h, from the script's PUSH flags), then P1. One short line per item with its `[phone]`/`[parsec]` tag, in plain words (no codes like "dup", "speculative"): whether the posting is open, the posting lines it turns on (rule 11), what each option means, your recommendation; decisions also via AskUserQuestion, not only as an inbox line. Answerable in one line ("`3: yes, 5: use the second example`"). Post it at the start, when a new P1 item appears and at the end, never one question at a time. With each new batch, `PushNotification` (under 200 characters: "Jobs: n need you: #a Company, #b Company").
 Submit items appear as "#n: ready to submit, asked separately". After the rule-17 check, ask the submit question per rule 1. On their yes, point them to the filled form's tab (never navigate or reload it); no agent clicks Submit. When they say it's sent, run `/apply` step 8.
 
 ## Answers
@@ -70,7 +68,6 @@ Never look for work to fill time.
 ## Summary (end of every run)
 Short, in this order:
 - **Done:** one line per job: the step it reached, with links to its files.
-- **Decided:** what evaluator `decided` kept or undid (one line), and its `NEEDS USER` items numbered.
 - **Waiting on you:** the numbered batch again (submit questions asked separately).
 - **Next:** the next 3 queue jobs and their next step.
 - **Usage:** 5-hour and weekly %, start → end.
@@ -78,9 +75,8 @@ Short, in this order:
 Delete the Answered items `scripts/tracker.py` lists as over 14 days. End: commit and push per rule 20 (`run: <summary>`), then "Mode done. Run /clear before starting the next one." At the 200k context stop, write `inbox/resume.md` first (rule 10).
 
 ## Prep mode (`/run prep`)
-The next 4 queue jobs that need nothing from the user, through the final check only (Order of work steps 3–4; no `/find`, fill, FlowCV or submit). They stay `drafted` for the next `/run` to fill. If drafting is paused (rule 10), start nothing: "Prep paused: <n> drafts are waiting on you (limit 5). Clear them with `/run unblock`."
+The next 4 queue jobs that need nothing from the user, through Optimise answers only (Order of work step 3; no `/find`, fill, FlowCV or submit). They stay `drafted` for the next `/run` to fill. If drafting is paused (rule 10), start nothing: "Prep paused: <n> drafts are waiting on you (limit 5). Clear them with `/run unblock`."
 
 ## Other modes (read the file only when that mode runs)
 - Unblock (`/run unblock`): [unblock.md](unblock.md)
-- Lite (`/run lite <links>`): [lite.md](lite.md)
 - Ahead (`/run ahead`, a second chat in parallel): [ahead.md](ahead.md). While one runs, the main chat reads it too and follows its Claims, Git, Shared limits, Locks, Chrome and User sections.

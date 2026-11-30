@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# UserPromptSubmit + PostToolUse: measure the main session's context after every prompt and tool call.
+# UserPromptSubmit: measure the main session's context on every prompt (PostToolUse wiring removed 2026-11-27:
+# a bash spawn on every tool call cost time for a check that only matters between turns).
 #   SOFT: suggest /clear at the next job/command boundary (once, until context drops back).
-#   HARD: finish the current step, save state, commit, then stop and ask the user to /clear (repeats every 10 calls).
+#   HARD: finish the current step, save state, commit, then stop and ask the user to /clear (repeats every 10 prompts).
 # Prints nothing below SOFT. Subagent tool calls are ignored (they have their own context).
 SOFT=200000
 HARD=300000

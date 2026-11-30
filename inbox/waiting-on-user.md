@@ -2,7 +2,7 @@
 
 The one queue of everything only you can do (CLAUDE.md rule 14). Only the main session edits this file; agents report blockers back and never write here. Every session starts by reading it.
 
-**How to answer:** reply with numbers, one line each, e.g. `3: yes, 5: use the second example`. Any subset, any order. For a "Decided" item, reply `ok` or `undo`.
+**How to answer:** reply with numbers, one line each, e.g. `3: yes, 5: use the second example`. Any subset, any order. Judgement calls Claude made on a job are listed at your one review of that job (rule 18), not here.
 
 **Line format** (grouped by job, deadline first):
 `#<n> · <job id> · <Company — Role> · need: <review | login | captcha | fit-call | fact | submit | error | other> · do: <the one thing you do> · url: <page to open> · unblocks: <step> · added <date> · P<0-3> · [phone|parsec]`
@@ -13,9 +13,6 @@ The one queue of everything only you can do (CLAUDE.md rule 14). Only the main s
 - On an answer: move the item to Answered with your words verbatim, the date and where it was saved, then resume that job.
 
 **New ids:** `python scripts/tracker.py next-id` (highest id in this file + 1). Run it right before adding, and commit the inbox at once.
-
-## Decided, please review
-_None._
 
 ## Open
 _None._

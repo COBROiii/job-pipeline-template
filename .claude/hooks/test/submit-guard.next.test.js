@@ -196,4 +196,27 @@ for (const ev of [{ tool_name: BATCH, tool_input: { actions: [null] } }, { tool_
 assert.strictEqual(run({ hook_event_name: 'PreToolUse', tool_name: C, tool_input: { action: 'left_click', ref: 'r', action_summary: 7 } }), ''); // judged as "7": no crash
 assert.doesNotThrow(() => run({ hook_event_name: 'PreToolUse', tool_name: BATCH, tool_input: { actions: [{ name: 'computer', input: null }] } }));
 
+// 2026-11-26 false positives (proposed fix): these must pass
+for (const w of [
+  "Clicks 'Next' to try going to step 7 of 7", "Clicks 'Next' to go to step 7 of 7", 'Clicks Next to move into step 5 of 5',
+  "Clicks the 'Apply' button on the job details page", 'Clicks Apply on the job page', "Clicks 'Apply' on the Ocado job description page",
+  "Clicks 'Select' to apply the Location filter", 'Clicks Select to apply the location filter on the careers search', 'Applies the Country filter',
+]) assert(!check(click(w)), 'fix: now passes: ' + w);
+// ...and real submits must still stop
+for (const w of [
+  'Clicks Submit', "Clicks 'Submit application'", 'Clicks Send', 'Clicks Apply on the final review page', 'Clicks Easy Apply',
+  "Clicks 'Next' on step 7 of 7", 'Clicks Next (step 7 of 7)', 'Clicks Continue from step 5 of 5', 'Clicks Next on the last step',
+  "Clicks the 'Submit' link in the left menu to open the summary page", // Cambridge: stays denied (the user opens it)
+  'Clicks Apply on the job page to submit the application', 'Clicks Apply', 'Applies for the job on the job page',
+  'Clicks Apply on the LinkedIn job page', 'Clicks Easy Apply on the job page', 'Clicks Apply to apply the filters and submit the application form',
+  'Clicks Apply to apply the filter on the application form',
+]) assert(check(click(w)), 'fix: still stops: ' + w);
+
+// 2026-11-26 independent review: adversarial loose descriptions of a final "Apply" must stop
+for (const w of [
+  "Clicks 'Apply' at the bottom of the form on the job page", "Clicks 'Apply' on the job details page after filling all fields",
+  "Clicks 'Apply' on the vacancy page with all answers entered", "Clicks 'Apply' on the last page to apply my selection",
+  'Clicks Apply to apply my selection',
+]) assert(check(click(w)), 'review: still stops: ' + w);
+
 console.log('submit-guard: all tests passed');
