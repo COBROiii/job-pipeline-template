@@ -160,11 +160,13 @@ def other_town(a, b):
 
 def queue(active, limit):
     """The one work queue (rule 11): queued tracks only (ENGINEERING), closest deadlines (within 14 days) first, then highest fit.
-    Unscored and expired rows are left out; under-A found rows are listed as 'to skip'."""
+    Unscored and expired rows are left out; under-A found rows are 'backup' (Notes say backup) or 'to skip'."""
     todo = [r for r in active if r['status'] in ('found', 'scouted', 'drafted', 'ready') and fit(r) is not None
             and not (deadline(r) and deadline(r) < TODAY) and r['track'] in ENGINEERING]
     below = [r for r in todo if r['status'] == 'found' and fit(r) < A_BAND]
     todo = [r for r in todo if r not in below]
+    backup = sorted((r for r in below if 'backup' in r['notes'].lower()), key=lambda r: -fit(r))
+    below = [r for r in below if r not in backup]
     soon = lambda r: deadline(r) and deadline(r) <= TODAY + dt.timedelta(days=14)
     def key(r):
         if soon(r):
@@ -179,6 +181,10 @@ def queue(active, limit):
             last = key(r)[0]
             print(names[last] + ':')
         print(f"  {n}. {r['id']} | {r['company'][:30]} | {r['status']} | fit {r['fit']} | {r['deadline']} | next: {step[r['status']]}")
+    if backup:
+        print('Backup (rule 11: draft only when nothing above waits):' if todo else 'Backup (rule 11; no A-band work waits, so draft these):')
+        for r in backup[:limit]:
+            print(f"  - {r['id']} | {r['company'][:30]} | fit {r['fit']} | {r['deadline']}")
     waiting = sum(r['status'] == 'waiting' for r in active)
     unscored = [r['id'] for r in active if r['status'] == 'found' and fit(r) is None]
     print(f"Queue: showing {min(limit, len(todo))} of {len(todo)} · not listed: {waiting} waiting on you (see the inbox), "

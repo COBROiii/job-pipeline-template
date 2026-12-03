@@ -176,6 +176,18 @@ for (const w of [
   'Clicks Continue on the confirmation page', 'Clicks Next on the Review your application page', 'Clicks Continue on final review',
   'Clicks Proceed on the Confirm details step', 'Clicks Apply with LinkedIn profile',
 ]) assert(check(click(w)), 'review bypass stops: ' + w);
+// 2026-12-03 /upgrade: "next to '<label>'" is a position; a real Next on the review step still stops
+assert(!check(click("Clicks 'Edit' next to '2. Profile Information' on the Review step to go back to the profile fields")));
+assert(!check(click("Clicks 'Back' next to the 'Review' heading")));
+for (const w of ["Clicks 'Next' on the Review step", "Clicks 'Next' next to 'Submit' on the review page",
+  'Clicks Next to the confirmation on the review page', "Clicks 'Edit' next to 'Submit application'",
+]) assert(check(click(w)), 'still stops: ' + w);
+// 2026-12-03 /upgrade, after two independent tests (code review + live Chrome): Edit/Back/Previous/Change labels
+// pass; vague, positional or finish-type targets and any other click on a final-type page stop.
+for (const w of ["Clicks the button next to 'Previous' on the last step","Clicks the main action button next to 'Save for later' on the last page","Clicks the button next to 'Back' on the confirmation page","Clicks the button next to 'Back' on the final page","Clicks the button next to 'Back' on the review step","Clicks the button next to the 'Back' button on step 5 of 5","Clicks button next to 'Back' on step 5 of 5","Clicks the button next to 'Back', step 6 of 6","Clicks the button next to 'Cancel' on the last step","Clicks the button next to 'Edit' on the summary page","Clicks the button next to the 'Back' on the Review and Finish page",
+"Clicks the final button next to 'Back' to proceed to the confirmation page","Clicks 'Finish' below the Documents section to complete step 5","Clicks the primary button next to 'Save draft' to move forward","Clicks 'Confirm and continue' at the bottom of the review page","Clicks the last button next to the Search box to go to the next page","Clicks 'Go' to complete the wizard",
+"Clicks Confirm on the review page","Clicks Done on the review page","Clicks 'Finish' on the last step","Clicks the button next to 'Back' on the declaration page","Clicks 'Submit application'","Clicks 'Edit' next to 'Submit application'","Clicks 'Back' to send the application","Clicks the blue button at the bottom","Clicks 'Done'"]) assert(check(click(w)), 'vague/final stops: ' + w);
+for (const w of ["Clicks 'Edit' next to '2. Profile Information' on the Review step to go back to the profile fields","Clicks 'Edit' next to '1. Contact details' on the review page","Clicks the 'Edit' link next to 'Work Experience' on the review page","Clicks 'Back' to return to step 4","Clicks 'Previous' on the Review step","Clicks the Search button to search the careers site for electronics","Clicks 'Save draft'","Clicks Next to go to step 3","Clicks 'Save & Continue' to go to page 2","Clicks Next to finish the application section","Clicks Continue to the final review page","Clicks Change next to 'Address' on the summary page","Clicks the 'Search' button on Dyson careers","Clicks 'Next' next to the 'Back' button on step 2 of 5"]) assert(!check(click(w)), 'nav passes: ' + w);
 for (const w of [
   'Clicks Continue to the final review page', 'Clicks Continue to the review page', 'Clicks Next to finish the application section',
   'Clicks Next on step 2 of 5', 'Clicks Next to confirm the country selection', 'Clicks Continue', 'Clicks Save and Next',

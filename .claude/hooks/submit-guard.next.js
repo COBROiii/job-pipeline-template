@@ -1,6 +1,6 @@
 // Submit guard (PreToolUse, browser tools): deny any click/keypress/script that looks like a submit.
 // D1 (2026-11-19): agents never submit. They fill to the pre-submit stop; after their yes to the
-// rule-1 question the user clicks Submit themself. So there is no approval token.
+// rule-1 question the user clicks Submit themself (reconfirmed 2026-11-24). So there is no approval token.
 // shortcut: judges clicks by their action_summary, since a coordinate or ref says
 // nothing about the button; a mislabelled click can slip through. Rule 1 stays the real rule.
 
@@ -55,6 +55,20 @@ const pageAdvance = s => ADVANCE.test(s) && !NOT_ADVANCE.test(s) && !SUBMIT.test
 // 2026-11-26 (proposed): "step N of N" counts as ON the last step unless it is the destination
 // ("Next to go to step 7 of 7" passes; "Next on step 7 of 7" and a bare "step 7 of 7" still stop).
 const ON_FINAL = /\b(?:on|from)\s+(?:the\s+)?['"]?(?:final|last|review|summary|confirm\w*)\b|\blast\s+step\b|(?<!\b(?:to|into|towards?|reach\w*)\s+(?:the\s+)?)\bstep\s+(\d+)\s+of\s+\1\b/i;
+// BACK NAV (2026-12-03 /upgrade; double-tested): a click whose own label is Edit/Back/Previous/Change
+// (a review step: "Clicks 'Edit' next to '2. Profile Information' on the Review step") passes, but only if
+// nothing in the summary names a submit, send, confirm, finish, done, complete or apply.
+const BACKNAV = /^\s*clicks?\s+(?:on\s+)?(?:the\s+)?['"]?(?:edit|back|previous|go\s+back|change)['"]?(?:\s+(?:link|button|icon))?(?=[\s,.]|$)/i;
+const NOT_BACKNAV = /\bsubmit\w*|\bsend\w*|\bsent\b|\bconfirm(?!ation)\w*|\bfinish\w*|\bfinal\w*|\bcomplete\w*|\bdone\b|\bappl(?:y|ies|ying)\b|\beasy\s*apply\b|\border\b|\blodg\w*|\bpay\w*|\bfor\s+good\b|\bend\s+action\b|\bbutton\s+next\s+to\b/i;
+const backNav = s => BACKNAV.test(s) && !NOT_BACKNAV.test(s) && !VAGUE.test(s.replace(/\b(?:page|step)\s+\d+\s+of\s+\d+\b/gi, '')) && !UNNAMED.test(s);
+// ON THE LAST PAGE (2026-12-03, after independent review): any other click made on a review/summary/final/last
+// page stops, whatever its wording ("Clicks Confirm on the review page", "the button next to 'Back' on step 5 of 5").
+// VAGUE TARGET (2026-12-03, two independent tests): a click must name its button. One that names it only by
+// position or look ("the button next to 'Back'", "the primary button"), or a finish-type label ('Finish', 'Done',
+// 'Go', 'Confirm...', 'Complete...'), or "complete the wizard/form", or a click on/at/of a final-type page, stops.
+const VAGUE = /['"](?:finish\w*|done|go|ok|yes|i\s+confirm|confirm[^'"]*|complete[^'"]*|review\s+(?:and|&)\s+finish|send[^'"]*|submit[^'"]*|lodge[^'"]*|post\s+application|pay[^'"]*|agree[^'"]*|accept[^'"]*)['"]|\b(?:complet|finish)\w*\s+(?:the\s+)?(?:wizard|form|process|flow)\b|\bto\s+(?:finish|complete)\b(?!\s+(?:the\s+)?(?:\w+\s+)?section|\s+(?:step|page)\s+\d+\b(?!\s+of\s+\d))|\bfinish\s+(?:control|button)\b|\b(?:of|at|in)\s+the\s+(?:final|last|review|summary|confirm\w*|declaration)\s+(?:page|step|screen)\b|(?<!\b(?:to|into|towards?|reach\w*)\s+(?:go\s+to\s+)?(?:the\s+)?)\b(?:last|final)\s+(?:screen|page|step)\b(?!\s+of\s+(?:search\s+)?results)|\bdeclarations?\b|\bare\s+you\s+sure\b|(?<!\b(?:to|into|towards?|reach\w*|going\s+to)\s+(?:the\s+)?)\b(?:page|step)\s+(\d+)\s+of\s+\1\b|\((\d+)\s*\/\s*\2\)|\b(?:at|on)\s+the\s+end\b|\bfor\s+good\b|\bend\s+action\b|\b(?:is|are|gets?)\s+(?:then\s+)?sent\b|^\s*clicks?\s+(?:the\s+)?['"]?confirm\b|\bi'?m\s+sure\b|\bpayment\b|\bthe\s+end\b|\bconfirmation\s+(?:dialog|modal|pop-?up|box)\b/i;
+const BENIGN = /\b(?:date\s*picker|picker|calendar|drop-?down|select\w*|radio|search\w*|filters?|upload|file\s+dialog|status|cookies?|privacy|(?:verification\s+)?code|verify\w*|(?:email|password)\s+field|field|expand|collapse)\b/i;
+const UNNAMED = /\b(?:the|a|an|that|this)\s+(?:(?:final|last|primary|main|other|big|small|large|round|blue|green|orange|red|grey|gray|white|black|dark|light|purple|yellow|rightmost|leftmost|bottom|top|highlighted)\s+)*(?:button|link|control|icon|cta)\s+(?:next\s+to|beside|below|beneath|underneath|above|under|after|before|near|by|(?:to\s+the\s+)?(?:right|left)\s+of)\b|\b(?:primary|main|final|last|blue|green|orange|red|big|bottom|highlighted|coloured|colored|rightmost|leftmost)\s+(?:action\s+)?(?:button|link|cta)\b|\bthe\s+cta\b|\b(?:bottom|top)-?most\b|\baction\s+button\b/i;
 const CLICKS = new Set(['left_click', 'right_click', 'double_click', 'triple_click']);
 
 // Returns '' (fine), 'nosummary' (a click with no action_summary) or 'submit'.
@@ -66,12 +80,17 @@ function risky(name, input) {
     const summary = String(input.action_summary ?? '').trim();
     if (CLICKS.has(input.action)) {
       if (!summary) return 'nosummary';
-      if (ADVANCE.test(summary) && ON_FINAL.test(summary)) return 'submit';
+      if (backNav(summary)) return '';
+      if (ON_FINAL.test(summary)) return 'submit';
+      if (VAGUE.test(summary) && !(BENIGN.test(summary) && !ON_FINAL.test(summary))) return 'submit';
+      if (UNNAMED.test(summary)) return ON_FINAL.test(summary) ? 'submit' : 'nosummary'; // name the label, retry once
       if (cookieDecline(summary) || pageAdvance(summary)) return '';
       if (SUBMIT.test(summary)) return searchSubmit(summary) ? '' : 'submit';
       return APPLY.test(summary) && !entryClick(summary) && !outbound(summary) && !filterApply(summary) ? 'submit' : '';
     }
-    if (input.action === 'key') return SUBMIT.test(summary) && !searchSubmit(summary) ? 'submit' : ''; // Enter alone is fine (2026-11-09); a summary naming a submit stops
+    // Enter alone is fine (2026-11-09); a summary naming a submit or a last page stops.
+    // 2026-12-03 live guard test (live test, approved): keys get the clicks' BENIGN exemption, so clearing a declaration dropdown's search passes.
+    if (input.action === 'key') return (SUBMIT.test(summary) && !searchSubmit(summary)) || ON_FINAL.test(summary) || (VAGUE.test(summary) && !BENIGN.test(summary)) ? 'submit' : '';
     return '';
   }
   if (name === 'javascript_tool' || name === 'javascript_exec') {
@@ -80,7 +99,10 @@ function risky(name, input) {
     // not selectors or button labels, so they don't count as naming a submit/apply button.
     const logic = code.replace(/(["'`])(?:\\.|(?!\1)[^\\]){80,}\1/g, '""');
     const names = SUBMIT.test(logic) || APPLY.test(logic) || /type\s*=\s*['"]?submit/i.test(logic);
-    return /requestSubmit|\.submit\s*\(|\.submit\s*\.\s*(?:call|apply)\b|\[\s*['"]submit['"]\s*\]/i.test(code) || (/dispatchEvent|\.click\s*\(/.test(code) && names) ? 'submit' : '';
+    // 2026-12-03 (two independent tests): any scripted click or synthetic mouse/key event stops; agents click with the computer tool.
+    // A scripted click on a chip/option/dropdown/menu/close/remove control (Workday multi-selects) still passes.
+    const scripted = (/\.click\s*\(/.test(logic.replace(/[^;\n]*\b(?:chip|option|listbox|dropdown|menu|close|dismiss|remove|delete|charm|selected\w*|checkbox|cookie|accordion|expand|collapse)\w*[^;\n]*\.click\s*\(\s*\)/gi, ''))) || /new\s+(?:Mouse|Pointer|Keyboard)Event|dispatchEvent[^;]*['"](?:click|mouse\w*|pointer\w*|key\w*|submit)['"]/i.test(code);
+    return /requestSubmit|\.submit\s*\(|\.submit\s*\.\s*(?:call|apply)\b|\[\s*['"]submit['"]\s*\]/i.test(code) || scripted || (/dispatchEvent|\.click\s*\(/.test(code) && names) ? 'submit' : '';
   }
   return '';
 }
@@ -102,8 +124,8 @@ const deny = reason => JSON.stringify({
 function handle(event) {
   const why = event.hook_event_name === 'PreToolUse' ? reason(event) : '';
   if (!why) return '';
-  if (why === 'nosummary') return deny('This click has no action_summary, so the guard cannot tell what it is. Add an action_summary quoting the button label verbatim (e.g. "Clicks \'Save & Continue\' to go to page 2") and retry once. Never call a page advance submit/finish/complete. If it is the final Submit, stop: the user clicks it themself (rule 1).');
-  return deny('Looks like a submit. Agents never submit (rule 1): stop at the pre-submit page and report it. the user clicks Submit themself after their yes. Do not retry, reword the action summary or use another route.');
+  if (why === 'nosummary') return deny('This click has no action_summary, or names its target only by position or look, so the guard cannot tell what it is. Write an action_summary quoting the button label verbatim (e.g. "Clicks \'Save & Continue\' to go to page 2") and retry once. Never call a page advance submit/finish/complete. If it is the final Submit, stop: the user clicks it himself (rule 1).');
+  return deny('Looks like a submit. Agents never submit (rule 1): stop at the pre-submit page and report it. The user clicks Submit themself after their yes. Do not retry, reword the action summary or use another route.');
 }
 
 if (require.main === module) {

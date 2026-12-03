@@ -21,6 +21,7 @@ For each link, in order:
   - **Closed** needs clear evidence: "applications have closed", "no longer accepting applications", "position has been filled", "closed on <past date>", a passed deadline, a 404, or a redirect to a generic careers page. Status `closed`, Notes "closed (seen <date>)", one `log.md` line, next link.
   - **Inconclusive** is everything else (empty or JavaScript-only page, 403, role not listed). Never treat it as closed: try the employer's own page once, say so, carry on.
   - "May close early" / "once filled": add "apply early" to Notes.
+- A `fit.md` marked "(listing only)" is re-scored once `posting.md` exists (it was scored from the tracker row alone).
 - evaluator `fit <id>` (sonnet medium; several links → one launch with all their ids; `RESCORE:` ids → one opus medium launch "fit <ids>, re-score", as in the find skill step 5). Under 75 or Drop → `skipped` with its reason, logged, next link (rule 11). If the user named this link themself, tell them the score and reason in the Report instead, and carry on only if they say so.
 
 ## 2. CV and outreach
