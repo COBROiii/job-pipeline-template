@@ -40,8 +40,9 @@ answer-writer (opus medium). It writes `research.md` first (3–5 sourced compan
 1. `python scripts/check_answers.py <id>`.
 2. evaluator `chair <id>` (opus medium) with that output pasted.
 3. By hard fails (the chair gives no score or verdict):
-   - **none:** apply the chair's 3 edits yourself with Edit (each quotes the exact sentence; skip one whose sentence isn't found and say so), log "chair edits applied", rerun `check_answers.py`. No second chair.
-   - **any:** answer-writer once (opus medium): "Revise answers.md using review.md: fix every hard fail and apply the 3 edits; keep everything else". Then `check_answers.py` and evaluator `final <id>` (sonnet medium) with its output. One revision only; after that it goes to the user's review with the problems listed.
+   - **none:** apply the chair's 3 edits yourself with Edit (each quotes the exact sentence; skip one whose sentence isn't found and say so), log "chair edits applied". No second chair.
+   - **any:** answer-writer once (opus medium): "Revise answers.md using review.md: fix every hard fail and apply the 3 edits; keep everything else". One revision only.
+4. **Always, on the text that will be filled:** `check_answers.py`, then evaluator `final <id>` (sonnet medium) with its output. Not `clear` → fix a wording problem yourself with Edit and rerun both once; a missing fact → `[CHECK]` and an inbox item; still not clear → it goes to the user's review with the problems listed.
    - A Panel line saying the role looks not worth applying to: quote it in the Report; it is an observation, not a gate.
 
 ## Report

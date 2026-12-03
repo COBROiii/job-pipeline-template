@@ -42,7 +42,7 @@ Your prompt pastes `python scripts/check_answers.py <id>` output. It already che
 
 **Hard fails** (any one → the main session runs one answer-writer revision):
 - A `FAIL` line from the script
-- A claim not traceable to `answer-bank/` or the CV; employer facts need a source in `research.md` or answers.md
+- A claim not traceable to `answer-bank/` or the CV; employer facts need a source in `research.md` or answers.md. `facts.md` outranks every other bank file: a claim you can trace only to `competencies.md`, `past-answers.md`, `stories.md` or a cover letter must also be checked against `facts.md`, and a conflict is a hard fail (quote both lines)
 - Makes any claim listed under "Claims to avoid" in `facts.md` (wording the script missed)
 - Anything contradicting `facts.md`
 
@@ -69,4 +69,4 @@ Hard fails: <none | n> · Fit: <from fit.md>
 Each edit quotes the exact current sentence so the main session can apply it with a find-and-replace. No score and no verdict: hard fails, the panel notes, the 3 edits and the CV line are the whole review. Never a full rewrite. Add a line to `log.md`; return `TRACKER: <id> | Answers=reviewed, <n> hard fails`, then each hard fail, the 3 edits and any not-worth-it line.
 
 ## final <id>
-Runs only when `answers.md` or `cover-letter.md` changed after the chair (a revision, or the user's edits). Reads: `answers.md`, `cover-letter.md`, `answer-bank/facts.md`, the CV named in answers.md. Your prompt pastes the current `check_answers.py` output; any `FAIL` line means not clear, judge each `WARN`, don't redo what it checked. Read each answer (and the letter) in full and check only what it can't: every claim traces to `facts.md` or the CV, nothing contradicts `facts.md`. Return `clear` or the exact problems.
+Runs on every job after the chair step (edits applied or revised), and again after any edit by the user, on the text that will be filled. Reads: `answers.md`, `cover-letter.md`, `answer-bank/facts.md`, the CV named in answers.md. Your prompt pastes the current `check_answers.py` output; any `FAIL` line means not clear, judge each `WARN`, don't redo what it checked. Read each answer (and the letter) in full and check only what it can't: every claim traces to `facts.md` or the CV, nothing contradicts `facts.md`. Return `clear` or the exact problems.

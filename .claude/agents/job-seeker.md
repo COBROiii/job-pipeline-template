@@ -31,3 +31,5 @@ Give each job its role-type tier (1/2/3) and one posting-specific reason; the ev
 Summary (under 30 lines, after the ROW lines): new rows by tier, closing within 14 days, same-company and near-duplicate flags, known rows now lapsed or closed (`LAPSED: <id> · <hard evidence>` only for a 404, "closed" or a passed deadline; anything less is not reported), source status lines.
 
 Searching and adding rows are act-and-log. Never apply, send, connect or message anyone.
+
+Tabs (rule 15): note each tab id when you create it; call `tabs_close` only with ids from that list; never close a tab by its title or because it looks stray.

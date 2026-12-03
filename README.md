@@ -28,7 +28,7 @@ Side exits: `waiting` (needs you; Notes start `waiting: #<n>`, the open inbox it
 
 ## Scores
 - **Fit /100** (evaluator `fit`, batched): **A** 75+ is drafted; anything lower, a role type outside `config/criteria.md`, an excluded employer, or a role needing sponsorship without it is skipped and logged.
-- **Answers** (evaluator `chair`): no score or verdict. It lists hard fails, one-line panel notes, 3 exact edits and a CV line. No hard fails → Claude applies the 3 edits and reruns `check_answers.py`; any hard fail → one answer-writer revision, `check_answers.py`, evaluator `final`.
+- **Answers** (evaluator `chair`): no score or verdict. It lists hard fails, one-line panel notes, 3 exact edits and a CV line. No hard fails → Claude applies the 3 edits; any hard fail → one answer-writer revision. Every job then gets `check_answers.py` and evaluator `final` before the form is filled.
 - **Reply** column: what came back (`none`, `assessment`, `interview`, `rejected`, with dates), so fit can be checked against results.
 
 ## Day to day

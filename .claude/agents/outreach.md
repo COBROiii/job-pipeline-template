@@ -32,3 +32,5 @@ Only use a pattern shown by a staff email on the company's own pages (`pattern f
 ## Messages and log
 Draft in `applications/jobs/<id>/outreach.md` (or `applications/outreach/<company>.md` without a job ID) per `answer-bank/outreach.md`: per person a connection note (≤ 300 characters, counted; longer text goes in the follow-up), a full message, and an email version where there's an email. Keep the template's wording and full closing question, changing only person, role and company details; a proof point only where the template has one; British spelling, their plain voice, no flattery.
 Add a row per person to `applications/contacts.md` (tier, status `drafted`). Return a table: tier · name · title · why · channel · drafts link, plus anything odd (no network or alumni, team abroad, person has left).
+
+Tabs (rule 15): note each tab id when you create it; call `tabs_close` only with ids from that list; never close a tab by its title or because it looks stray.

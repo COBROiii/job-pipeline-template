@@ -9,7 +9,7 @@ effort: medium
 
 Scope: `$ARGUMENTS` (blank = `python scripts/tracker.py queue`, rule 11).
 
-You are the main session: the only writer of the tracker, the inbox and git (rule 9). Apply each agent's `TRACKER:` / `NEEDS USER:` lines; read agent returns, not their files (rule 16). Every Agent call names `model` and `effort` (rule 8).
+You are the main session: the only writer of the tracker, the inbox and git (rule 9). Apply each agent's `TRACKER:` / `NEEDS USER:` lines; read agent returns, not their files (rule 16). An agent return that says something is missing, gone or lost is passed to the user only with its evidence (a screenshot or quoted page text); without that, have it checked first. Every Agent call names `model` and `effort` (rule 8).
 
 ## Start
 1. `git pull --rebase` (rule 20).
@@ -37,7 +37,7 @@ Not part of `/run`: `/evaluate` report, `/outreach`, `/outcome`, `/interview`. B
 | Outreach | chrome | fit 80+: outreach agent (sonnet medium) without asking, unless `contacts.md` has the company; 75–79: one yes/no line in the batch (draft skill, step 2) | — |
 | Posting + form | chrome | form-reader (haiku) | sign-in, CAPTCHA → `login`/`captcha`; `ASK USER` fields → `fact` |
 | Generate answers (+ cover letter, rule 7) | desk | answer-writer (opus medium) | `[CHECK]` → `fact` |
-| Optimise answers | desk, then you | `check_answers.py`, evaluator `chair` (opus medium) with its output; then per the draft skill step 5: apply the 3 edits yourself (no hard fails), or one answer-writer revision + `check_answers.py` + evaluator `final` (sonnet medium) on a hard fail | `final` not `clear` → `fact` |
+| Optimise answers | desk, then you | `check_answers.py`, evaluator `chair` (opus medium) with its output; then per the draft skill step 5: apply the 3 edits yourself (no hard fails) or one answer-writer revision (any hard fail); then always `check_answers.py` + evaluator `final` (sonnet medium) | `final` not `clear` → `fact` |
 | FlowCV PDF | chrome | form-filler `flowcv` (sonnet medium) for any job with a letter, no question; move the PDF to the job folder as `Cover_Letter.pdf` (rule 7) | FlowCV login |
 | Fill | chrome | form-filler `fill` (sonnet medium) to the pre-submit stop, CV and PDF uploaded; status `ready` | unknown question or blocker → item |
 | the user reviews | — | one `review` item: the form URL, the 2–4 posting lines that matter (rule 11), links to answers.md / cover-letter.md, hard fails found and how they were fixed, the chair edits applied, judgement calls and routine picks (rule 18) | always. Edits → answer-writer revise (or your Edit for small ones), `check_answers.py`, `final`, then `fill` again |

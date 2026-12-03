@@ -129,6 +129,9 @@ def main():
             if not re.search(r'optional|leave blank|not asked|n/a', head, re.I) and label.lower() != 'cover letter':
                 fails.append(f'{label}: required question has no answer')
             continue
+        if label.lower() == 'cover letter':  # a pointer or note; the letter itself is read from cover-letter.md below
+            check(text, label, fails, warns, companies)
+            continue
         words, chars = len(text.split()), len(text)
         strict = len(re.split(r'[\s\-–—/]+', text.strip()))
         lim = limit(head)

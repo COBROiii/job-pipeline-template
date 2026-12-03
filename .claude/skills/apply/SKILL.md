@@ -14,7 +14,7 @@ Job links: `$ARGUMENTS`. Start: `git pull --rebase`. For each link:
 
 ## 6. PDF, fill, then the user's single review
 Browser work runs in form-filler, never here (rule 10).
-1. Rule-17 check. If `answers.md` or `cover-letter.md` changed since `review.md` (other than the logged "chair edits applied") and `final` hasn't run on that version: `python scripts/check_answers.py <id>`, then evaluator `final <id>` (sonnet medium) with its output; if not `clear`, show the problems and stop.
+1. Rule-17 check. If `final` hasn't returned `clear` on the current `answers.md` and `cover-letter.md` (it runs on every job, draft skill step 5.4): `python scripts/check_answers.py <id>`, then evaluator `final <id>` (sonnet medium) with its output; if not `clear`, show the problems and stop.
 2. Cover letter exists and no PDF yet: form-filler `flowcv <id>` (sonnet medium); move the PDF from Downloads to `applications/jobs/<id>/Cover_Letter.pdf` (rule 7). FlowCV sign-in → `login` item (rule 14), carry on with the fill and upload the PDF in a later `fill`.
 3. form-filler `fill <id> <link>` (sonnet medium): fills from answers.md and profile.md, uploads CV and PDF, stops before Submit (rule 6). A question it can't answer or a blocker → inbox item (rule 14), next link; once they answer, rerun `fill` (it resumes from `log.md`). Status `ready`.
 4. the user reviews the filled form once: the tab URL, the 2–4 posting lines that matter (rule 11), what's filled and blank, answers (question → answer + word count), hard fails found and how they were fixed, the chair edits applied (and any skipped), the CV and letter uploaded, and every judgement call and routine pick made (rule 18).
